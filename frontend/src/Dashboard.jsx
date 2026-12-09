@@ -1,19 +1,1121 @@
-export default function Dashboard({ session, onSignOut }) {
-  const admin = session.role === 'admin';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import campusBg from './campus.png';
+import GhostType from './GhostType';
+import {
+  BRANCH_OPTIONS,
+  CHANGE_REQUEST_TYPES,
+  EXAM_DATE_OPTIONS,
+  EXAM_HALL_OPTIONS,
+  EXAM_TIME_OPTIONS,
+  loadStudentDashboardState,
+  lockStudentDateSheet,
+  saveBranchSelection,
+  saveCourseRowsSelection,
+  submitChangeRequest
+} from './services/studentService';
+import { detectRowScheduleConflicts, findRowClashes } from './utils/scheduleUtils';
+import './Dashboard.css';
+
+const PANELS = [
+  { id: 'panel-hero', label: 'Overview' },
+  { id: 'panel-slots', label: 'Branch & Slots' },
+  { id: 'panel-requests', label: 'Change Requests' }
+];
+
+const HERO_GHOST_COMPLETIONS = [' Datesheet'];
+const SLOTS_GHOST_COMPLETIONS = ['\nSlot\nSelection'];
+const REQUESTS_GHOST_COMPLETIONS = ['\nRequest'];
+
+const TIME_OPTIONS_BY_ID = Object.fromEntries(EXAM_TIME_OPTIONS.map(t => [t.id, t]));
+const DATE_OPTIONS_BY_ID = Object.fromEntries(EXAM_DATE_OPTIONS.map(d => [d.id, d]));
+const HALL_OPTIONS_BY_ID = Object.fromEntries(EXAM_HALL_OPTIONS.map(h => [h.id, h]));
+
+function formatQueueDate(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch {
+    return iso;
+  }
+}
+
+function isValidStudentSession(session) {
+  return Boolean(session && session.token && session.name && session.role === 'student');
+}
+
+function ChevronIcon({ className = '' }) {
   return (
-    <div className="dash-page">
-      <header className="topbar">
-        <span className="topbar-title">EXAMSLOT</span>
-        <div className="topbar-user">
-          <span>{session.name}</span>
-          <span className="badge">{admin ? 'Administrator' : 'Student'}</span>
-          <button type="button" onClick={onSignOut}>Sign out</button>
+    <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+function CaretTriangleIcon({ expanded = false }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="9"
+      height="6"
+      viewBox="0 0 9 6"
+      fill="currentColor"
+      className={`course-row-caret ${expanded ? 'is-expanded' : ''}`}
+    >
+      <path d="M4.5 6 0 0h9L4.5 6z" />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="slot-ico slot-ico--center">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="slot-ico slot-ico--center">
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="slot-ico slot-ico--center">
+      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" />
+      <circle cx="12" cy="10" r="3" />
+    </svg>
+  );
+}
+
+function PrintIcon() {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="6 9 6 2 18 2 18 9" />
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+      <rect x="6" y="14" width="12" height="8" />
+    </svg>
+  );
+}
+
+export default function Dashboard({ session, onSignOut }) {
+  const navigate = useNavigate();
+  const validSession = isValidStudentSession(session);
+
+  useEffect(() => {
+    if (!validSession && session) {
+      onSignOut();
+    }
+  }, [validSession, session, onSignOut]);
+
+  if (!validSession) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return (
+    <StudentDashboardInner
+      session={session}
+      onSignOut={() => {
+        onSignOut();
+        navigate('/login', { replace: true });
+      }}
+    />
+  );
+}
+
+function StudentDashboardInner({ session, onSignOut }) {
+  const reduceMotion = useReducedMotion();
+  const initial = useMemo(() => loadStudentDashboardState(session), [session]);
+  const [studentKey, setStudentKey] = useState(initial.studentKey);
+  const [state, setState] = useState(initial.state);
+
+  useEffect(() => {
+    const loaded = loadStudentDashboardState(session);
+    setStudentKey(loaded.studentKey);
+    setState(loaded.state);
+  }, [session]);
+
+  const trackRef = useRef(null);
+  const wheelLockRef = useRef(0);
+  const scrollAnimRef = useRef(0);
+  const toastTimerRef = useRef(null);
+  const [activePanel, setActivePanel] = useState(0);
+  const [branchDraft, setBranchDraft] = useState('');
+  const [toastMessage, setToastMessage] = useState('');
+  const [expandedRowId, setExpandedRowId] = useState(() => initial.state.courseRows[0]?.id || 'cs-301');
+
+  // Change request form & queue state
+  const [reqCourseId, setReqCourseId] = useState(() => initial.state.courseRows[0]?.id || 'general');
+  const [reqType, setReqType] = useState(CHANGE_REQUEST_TYPES[0]);
+  const [reqTimeId, setReqTimeId] = useState('');
+  const [reqDate, setReqDate] = useState('');
+  const [reqHall, setReqHall] = useState('');
+  const [reqDetails, setReqDetails] = useState('');
+  const [expandedReqId, setExpandedReqId] = useState(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`examslot_change_req_draft_${studentKey}`);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (draft.reqCourseId) setReqCourseId(draft.reqCourseId);
+      if (draft.reqType) setReqType(draft.reqType);
+      if (typeof draft.reqTimeId === 'string') setReqTimeId(draft.reqTimeId);
+      if (typeof draft.reqDate === 'string') setReqDate(draft.reqDate);
+      if (typeof draft.reqHall === 'string') setReqHall(draft.reqHall);
+      if (typeof draft.reqDetails === 'string') setReqDetails(draft.reqDetails);
+    } catch {
+      // Ignore malformed draft
+    }
+  }, [studentKey]);
+
+  const rows = state.courseRows;
+  const branchLocked = state.profile.branchLocked;
+  const dateSheetLocked = Boolean(state.dateSheet?.isLocked);
+  const changeRequests = state.changeRequests || [];
+  const activeBranchValue = branchLocked ? state.profile.branch : branchDraft;
+
+  const rowConflicts = useMemo(
+    () => detectRowScheduleConflicts(rows, TIME_OPTIONS_BY_ID),
+    [rows]
+  );
+
+  const selectedCount = useMemo(
+    () => rows.filter(r => r.status !== 'none').length,
+    [rows]
+  );
+
+  const say = useCallback(message => {
+    clearTimeout(toastTimerRef.current);
+    setToastMessage(message);
+    toastTimerRef.current = setTimeout(() => setToastMessage(''), 3200);
+  }, []);
+
+  useEffect(() => () => {
+    clearTimeout(toastTimerRef.current);
+    if (scrollAnimRef.current) cancelAnimationFrame(scrollAnimRef.current);
+  }, []);
+
+  const cancelHorizontalGlide = useCallback(() => {
+    if (scrollAnimRef.current) {
+      cancelAnimationFrame(scrollAnimRef.current);
+      scrollAnimRef.current = 0;
+    }
+    if (trackRef.current) {
+      trackRef.current.style.scrollSnapType = '';
+    }
+  }, []);
+
+  const scrollToPanel = useCallback(index => {
+    const track = trackRef.current;
+    if (!track) return;
+    const clamped = Math.max(0, Math.min(PANELS.length - 1, index));
+    const targetLeft = clamped * track.clientWidth;
+
+    if (reduceMotion) {
+      cancelHorizontalGlide();
+      track.scrollLeft = targetLeft;
+      setActivePanel(clamped);
+      return;
+    }
+
+    if (scrollAnimRef.current) {
+      cancelAnimationFrame(scrollAnimRef.current);
+      scrollAnimRef.current = 0;
+    }
+
+    const startLeft = track.scrollLeft;
+    const delta = targetLeft - startLeft;
+    if (Math.abs(delta) < 1) {
+      track.style.scrollSnapType = '';
+      setActivePanel(clamped);
+      return;
+    }
+
+    track.style.scrollSnapType = 'none';
+    const duration = 640;
+    const startTime = performance.now();
+    const easeOutQuart = t => 1 - Math.pow(1 - t, 4);
+
+    const step = now => {
+      const progress = Math.min(1, (now - startTime) / duration);
+      track.scrollLeft = startLeft + delta * easeOutQuart(progress);
+      if (progress < 1) {
+        scrollAnimRef.current = requestAnimationFrame(step);
+      } else {
+        scrollAnimRef.current = 0;
+        track.scrollLeft = targetLeft;
+        track.style.scrollSnapType = '';
+        setActivePanel(clamped);
+      }
+    };
+
+    scrollAnimRef.current = requestAnimationFrame(step);
+  }, [reduceMotion, cancelHorizontalGlide]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return undefined;
+
+    const onScroll = () => {
+      const width = track.clientWidth || 1;
+      const idx = Math.round(track.scrollLeft / width);
+      setActivePanel(Math.max(0, Math.min(PANELS.length - 1, idx)));
+    };
+
+    track.addEventListener('scroll', onScroll, { passive: true });
+    track.addEventListener('pointerdown', cancelHorizontalGlide, { passive: true });
+    track.addEventListener('touchstart', cancelHorizontalGlide, { passive: true });
+    return () => {
+      track.removeEventListener('scroll', onScroll);
+      track.removeEventListener('pointerdown', cancelHorizontalGlide);
+      track.removeEventListener('touchstart', cancelHorizontalGlide);
+    };
+  }, [cancelHorizontalGlide]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return undefined;
+
+    const onWheel = e => {
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+      if (absX < 4 && absY < 4) return;
+
+      // Let native horizontal trackpad swipes glide smoothly if primarily horizontal
+      if (absX > absY) {
+        cancelHorizontalGlide();
+        return;
+      }
+
+      const scroller = e.target.closest?.('.panel-scroll');
+      if (scroller) {
+        const canScrollDown = e.deltaY > 0 && scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 2;
+        const canScrollUp = e.deltaY < 0 && scroller.scrollTop > 2;
+        if (canScrollDown || canScrollUp) {
+          return;
+        }
+      }
+
+      e.preventDefault();
+      const now = performance.now();
+      if (now - wheelLockRef.current < 680) return;
+      wheelLockRef.current = now;
+
+      const width = track.clientWidth || 1;
+      const current = Math.round(track.scrollLeft / width);
+      const next = e.deltaY > 0 ? current + 1 : current - 1;
+      scrollToPanel(next);
+    };
+
+    const onKeyDown = e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) {
+        return;
+      }
+      e.preventDefault();
+      const width = track.clientWidth || 1;
+      const current = Math.round(track.scrollLeft / width);
+      scrollToPanel(e.key === 'ArrowRight' ? current + 1 : current - 1);
+    };
+
+    track.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      track.removeEventListener('wheel', onWheel);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [scrollToPanel, cancelHorizontalGlide]);
+
+  const updateRow = (index, patch) => {
+    const updated = rows.map((r, j) => (j === index ? { ...r, ...patch } : r));
+    try {
+      const nextState = saveCourseRowsSelection(studentKey, state, updated);
+      setState(nextState);
+    } catch (err) {
+      say(err.message);
+    }
+    return updated;
+  };
+
+  const handleFieldChange = (index, key, value) => {
+    const target = rows[index];
+    const nextStatus = target.status === 'done' ? 'picked' : target.status;
+    const updated = updateRow(index, { [key]: value, status: nextStatus, hint: false });
+
+    if (nextStatus !== 'none') {
+      const clashes = findRowClashes(updated[index], updated, TIME_OPTIONS_BY_ID);
+      if (clashes.length > 0) {
+        say(`Time clash with ${clashes.map(c => c.code).join(', ')}. Pick another time or date.`);
+      }
+    }
+  };
+
+  const handleRowAction = index => {
+    const target = rows[index];
+    if (target.status === 'done') {
+      updateRow(index, { status: 'picked' });
+      return;
+    }
+
+    const clashes = findRowClashes(target, rows, TIME_OPTIONS_BY_ID);
+    if (clashes.length > 0) {
+      say(`Time clash with ${clashes.map(c => c.code).join(', ')}. Pick another time or date.`);
+      return;
+    }
+
+    const nextStatus = target.status === 'none' ? 'picked' : 'done';
+    updateRow(index, { status: nextStatus, hint: false });
+  };
+
+  const handleLockBranch = () => {
+    if (branchLocked) {
+      say('Your branch is already locked.');
+      return;
+    }
+    if (!branchDraft) {
+      say('Select a branch first.');
+      return;
+    }
+    try {
+      const next = saveBranchSelection(studentKey, state, branchDraft);
+      setState(next);
+      setBranchDraft('');
+      say('Branch locked.');
+    } catch (err) {
+      say(err.message);
+    }
+  };
+
+  const handleSaveDraft = () => {
+    try {
+      const next = saveCourseRowsSelection(studentKey, state, rows);
+      setState(next);
+      say('Draft saved.');
+    } catch (err) {
+      say(err.message);
+    }
+  };
+
+  const handlePrintDatesheet = () => {
+    say('Preparing printable datesheet...');
+    setTimeout(() => {
+      window.print();
+    }, 80);
+  };
+
+  const handleConfirmAndProceed = () => {
+    if (dateSheetLocked) {
+      say('Your slots are locked. Submit a request on Change Requests to modify a slot.');
+      scrollToPanel(2);
+      return;
+    }
+    if (!branchLocked) {
+      say('Lock your academic branch first.');
+      return;
+    }
+    if (selectedCount < rows.length) {
+      say(`Select slots for all ${rows.length} courses first.`);
+      return;
+    }
+    const anyClash = rows.some(r => (rowConflicts[r.id] || []).length > 0);
+    if (anyClash) {
+      say('Resolve all time clashes before confirming.');
+      return;
+    }
+    if (rows.some(r => r.status !== 'done')) {
+      say('Confirm every selected slot first.');
+      return;
+    }
+    const locked = lockStudentDateSheet(studentKey, state);
+    setState(locked);
+    say(`All ${rows.length} slots confirmed & locked. Need changes later? Use Change Requests.`);
+  };
+
+  const handleSaveChangeRequestDraft = () => {
+    try {
+      localStorage.setItem(
+        `examslot_change_req_draft_${studentKey}`,
+        JSON.stringify({ reqCourseId, reqType, reqTimeId, reqDate, reqHall, reqDetails })
+      );
+      say('Change request draft saved.');
+    } catch {
+      say('Could not save draft.');
+    }
+  };
+
+  const handleSubmitChangeRequest = e => {
+    e.preventDefault();
+    const selectedCourse = rows.find(r => r.id === reqCourseId);
+    const isFullUnlock = reqCourseId === 'general' || reqType === 'Full Date Sheet Unlock';
+
+    let currentSlotSummary = '';
+    if (selectedCourse && !isFullUnlock) {
+      const curTime = TIME_OPTIONS_BY_ID[selectedCourse.timeId]?.label || selectedCourse.timeId;
+      const curDate = DATE_OPTIONS_BY_ID[selectedCourse.date]?.label || selectedCourse.date;
+      const curHall = HALL_OPTIONS_BY_ID[selectedCourse.hall]?.label || selectedCourse.hall;
+      currentSlotSummary = `${curTime} · ${curDate} · ${curHall}`;
+    }
+
+    let requestedSlotSummary = '';
+    if (selectedCourse && !isFullUnlock && (reqTimeId || reqDate || reqHall)) {
+      const prefTime = TIME_OPTIONS_BY_ID[reqTimeId || selectedCourse.timeId]?.label;
+      const prefDate = DATE_OPTIONS_BY_ID[reqDate || selectedCourse.date]?.label;
+      const prefHall = HALL_OPTIONS_BY_ID[reqHall || selectedCourse.hall]?.label;
+      requestedSlotSummary = [prefTime, prefDate, prefHall].filter(Boolean).join(' · ');
+    }
+
+    try {
+      const next = submitChangeRequest(studentKey, state, {
+        courseCode: isFullUnlock ? 'General' : selectedCourse?.code || 'General',
+        courseTitle: isFullUnlock ? 'Full Date Sheet' : selectedCourse?.title || 'Full Date Sheet',
+        requestType: reqType,
+        details: reqDetails,
+        currentSlotSummary,
+        requestedSlotSummary
+      });
+      setState(next);
+      try {
+        localStorage.removeItem(`examslot_change_req_draft_${studentKey}`);
+      } catch {
+        // Ignore storage errors
+      }
+      const created = next.changeRequests[next.changeRequests.length - 1];
+      if (created?.id) {
+        setExpandedReqId(created.id);
+      }
+      setReqTimeId('');
+      setReqDate('');
+      setReqHall('');
+      setReqDetails('');
+      say(`Request #${created?.queueNumber ?? next.changeRequests.length} queued for admin approval.`);
+    } catch (err) {
+      say(err.message);
+    }
+  };
+
+  const selectedRequestCourse = rows.find(r => r.id === reqCourseId);
+  const selectedCourseDisplay = selectedRequestCourse
+    ? `${selectedRequestCourse.code} — ${selectedRequestCourse.title} (${
+        TIME_OPTIONS_BY_ID[selectedRequestCourse.timeId]?.label || selectedRequestCourse.timeId
+      }, ${DATE_OPTIONS_BY_ID[selectedRequestCourse.date]?.label || selectedRequestCourse.date}, ${
+        HALL_OPTIONS_BY_ID[selectedRequestCourse.hall]?.label || selectedRequestCourse.hall
+      })`
+    : 'General — Full Date Sheet Unlock';
+  const selectedPrefTimeLabel = reqTimeId ? TIME_OPTIONS_BY_ID[reqTimeId]?.label || reqTimeId : 'Keep current time';
+  const selectedPrefDateLabel = reqDate ? DATE_OPTIONS_BY_ID[reqDate]?.label || reqDate : 'Keep current date';
+  const selectedPrefHallLabel = reqHall ? HALL_OPTIONS_BY_ID[reqHall]?.label || reqHall : 'Keep current hall';
+
+  const avatarInitial = (state.profile.name || 'S').trim().charAt(0).toUpperCase();
+
+  return (
+    <div className="dash-shell">
+      {/* Full-screen fixed animated university background for Panel 1 */}
+      <img
+        src={campusBg}
+        alt=""
+        aria-hidden="true"
+        className="dash-bg-image"
+      />
+
+      {/* Top Header Bar */}
+      <header className={`inspo-topbar ${activePanel === 2 ? 'is-split-requests' : ''}`}>
+        <div className="inspo-brand">EXAMSLOT</div>
+        <nav className="inspo-topnav" aria-label="Primary pages">
+          {PANELS.map((p, idx) => (
+            <button
+              key={p.id}
+              type="button"
+              className={`inspo-nav-btn ${activePanel === idx ? 'is-active' : ''}`}
+              aria-current={activePanel === idx ? 'page' : undefined}
+              onClick={() => scrollToPanel(idx)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="inspo-user-wrap">
+          <div className="inspo-user-chip">
+            <div className="inspo-avatar" aria-hidden="true">{avatarInitial}</div>
+            <span>{state.profile.name}</span>
+          </div>
+          <button type="button" className="inspo-signout" onClick={onSignOut}>
+            Sign out
+          </button>
         </div>
       </header>
-      <main className="dash-main">
-        <h2>Welcome, {session.name}</h2>
-        <p>{admin ? 'Exam slot management will appear here.' : 'Your exam slots will appear here.'}</p>
+
+      <main ref={trackRef} className="horiz-track" aria-label="Student Date Sheet Sections">
+        {/* Panel 1: Main Hero Landing Screen */}
+        <section id="panel-hero" className="horiz-panel panel-hero">
+          <motion.div
+            className="hero-subtitle-wrap"
+            initial={reduceMotion ? false : { x: 18 }}
+            animate={{ x: 0 }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+          >
+            <p className="hero-subtitle">
+              Confirm your academic branch and select conflict-free exam slots for your assigned courses.
+            </p>
+          </motion.div>
+
+          <motion.div
+            className="hero-title-wrap"
+            initial={reduceMotion ? false : { y: 18 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
+          >
+            <GhostType
+              as="h1"
+              text="Examination"
+              completions={HERO_GHOST_COMPLETIONS}
+              accentColor="#f5e6cf"
+              ghostOpacity={0.42}
+              align="left"
+              active={activePanel === 0}
+            />
+          </motion.div>
+
+          <motion.div
+            className="hero-meta-wrap"
+            initial={reduceMotion ? false : { y: 18 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1], delay: 0.16 }}
+          >
+            <div className="hero-student-meta">
+              <div>
+                <span>NAME</span>
+                <strong>{state.profile.name}</strong>
+              </div>
+              <div>
+                <span>STUDENT ID</span>
+                <strong>{state.profile.studentId}</strong>
+              </div>
+              <div>
+                <span>BRANCH</span>
+                <strong>{branchLocked ? state.profile.branch : 'Pending'}</strong>
+              </div>
+            </div>
+          </motion.div>
+        </section>
+
+        {/* Panel 2: Branch & Course Slot Selection — Split Editorial Accordion Concept */}
+        <section id="panel-slots" className="horiz-panel panel-slots" aria-labelledby="slots-heading">
+          <div className="slots-stage panel-scroll">
+            <div className="slots-main">
+              <aside className="slots-sidebar">
+                <GhostType
+                  as="h2"
+                  id="slots-heading"
+                  text={'Branch &\nCourse'}
+                  completions={SLOTS_GHOST_COMPLETIONS}
+                  accentColor="#d6788d"
+                  ghostOpacity={0.36}
+                  align="left"
+                  active={activePanel === 1}
+                />
+              </aside>
+
+              <div className="slots-content">
+                <div className="slots-top-bar">
+                  <div role="status" className="slots-count-pill">
+                    {selectedCount}/{rows.length} Selected
+                  </div>
+
+                  <section className="branch-panel">
+                    <label htmlFor="branch-select" className="branch-label">Academic Branch</label>
+                    <div className="branch-controls-row">
+                      <div className="select-wrap select-wrap--branch">
+                        <select
+                          id="branch-select"
+                          value={activeBranchValue}
+                          disabled={branchLocked}
+                          onChange={e => setBranchDraft(e.target.value)}
+                        >
+                          <option value="">Select branch (one-time lock)</option>
+                          {BRANCH_OPTIONS.map(branch => (
+                            <option key={branch} value={branch}>{branch}</option>
+                          ))}
+                        </select>
+                        <ChevronIcon className="select-chev select-chev--branch" />
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-inspo-primary"
+                        onClick={handleLockBranch}
+                      >
+                        {branchLocked ? 'Branch Locked' : 'Confirm & Lock Branch'}
+                      </button>
+                    </div>
+                  </section>
+                </div>
+
+                <div className="rows-stack">
+                  {rows.map((r, i) => {
+                    const isOn = r.status !== 'none';
+                    const clashes = rowConflicts[r.id] || [];
+                    const hasClash = isOn && clashes.length > 0;
+                    const isExpanded = expandedRowId === r.id;
+
+                    let statusText = '';
+                    let pillClass = '';
+                    if (hasClash) {
+                      statusText = `Clash: ${clashes.map(c => c.code).join(', ')}`;
+                      pillClass = 'row-pill--clash';
+                    } else if (r.status === 'done') {
+                      statusText = '✓ Selected';
+                      pillClass = 'row-pill--active';
+                    } else if (isOn) {
+                      statusText = 'Selected';
+                      pillClass = 'row-pill--active';
+                    }
+
+                    const actionLabel = r.status === 'done' ? 'Change' : isOn ? 'Confirm' : 'Select Slot';
+
+                    return (
+                      <motion.section
+                        key={r.id}
+                        className={`course-row ${isExpanded ? 'is-expanded' : ''} ${hasClash ? 'is-clash' : isOn ? 'is-selected' : ''}`}
+                        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.35, delay: i * 0.04, ease: 'easeOut' }}
+                      >
+                        <button
+                          type="button"
+                          className="course-row-trigger"
+                          aria-expanded={isExpanded}
+                          aria-controls={`course-panel-${r.id}`}
+                          onClick={() => setExpandedRowId(prev => (prev === r.id ? null : r.id))}
+                        >
+                          <span className="course-row-code">{r.code}</span>
+                          <span className="course-row-title">{r.title}</span>
+                          <span className="course-row-trigger-right">
+                            {(hasClash || isOn) && !isExpanded && (
+                              <span className={`row-pill ${pillClass}`}>{statusText}</span>
+                            )}
+                            <CaretTriangleIcon expanded={isExpanded} />
+                          </span>
+                        </button>
+
+                        <AnimatePresence initial={false}>
+                          {isExpanded && (
+                            <motion.div
+                              id={`course-panel-${r.id}`}
+                              className="course-row-drawer"
+                              initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                            >
+                              <div className="course-row-controls">
+                                <div className="select-wrap select-wrap--slot select-wrap--time">
+                                  <ClockIcon />
+                                  <select
+                                    aria-label={`Exam time for ${r.title}`}
+                                    value={r.timeId}
+                                    onChange={e => handleFieldChange(i, 'timeId', e.target.value)}
+                                  >
+                                    {EXAM_TIME_OPTIONS.map(t => (
+                                      <option key={t.id} value={t.id}>{t.label}</option>
+                                    ))}
+                                  </select>
+                                  <ChevronIcon className="select-chev select-chev--slot" />
+                                </div>
+
+                                <div className="select-wrap select-wrap--slot select-wrap--date">
+                                  <CalendarIcon />
+                                  <select
+                                    aria-label={`Exam date for ${r.title}`}
+                                    value={r.date}
+                                    onChange={e => handleFieldChange(i, 'date', e.target.value)}
+                                  >
+                                    {EXAM_DATE_OPTIONS.map(d => (
+                                      <option key={d.id} value={d.id}>{d.label}</option>
+                                    ))}
+                                  </select>
+                                  <ChevronIcon className="select-chev select-chev--slot" />
+                                </div>
+
+                                <div className="select-wrap select-wrap--slot select-wrap--hall">
+                                  <PinIcon />
+                                  <select
+                                    aria-label={`Exam hall for ${r.title}`}
+                                    value={r.hall}
+                                    onChange={e => handleFieldChange(i, 'hall', e.target.value)}
+                                  >
+                                    {EXAM_HALL_OPTIONS.map(h => (
+                                      <option key={h.id} value={h.id}>{h.label}</option>
+                                    ))}
+                                  </select>
+                                  <ChevronIcon className="select-chev select-chev--slot" />
+                                </div>
+
+                                <button
+                                  type="button"
+                                  className={`btn-row-action ${isOn && !hasClash ? 'is-active' : ''}`}
+                                  onClick={() => handleRowAction(i)}
+                                >
+                                  {actionLabel}
+                                </button>
+
+                                {(hasClash || isOn) && (
+                                  <span className={`row-pill ${pillClass}`}>{statusText}</span>
+                                )}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </motion.section>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Action Bar */}
+            <footer className="slots-footer">
+              <div className="slots-footer-inner">
+                <div role="status" className="footer-toast-area">
+                  {toastMessage && <span className="dock-toast">{toastMessage}</span>}
+                </div>
+                <div className="slots-footer-actions">
+                  <button
+                    type="button"
+                    className="btn-footer-draft"
+                    onClick={handleSaveDraft}
+                  >
+                    Save Draft
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-footer-print"
+                    onClick={handlePrintDatesheet}
+                  >
+                    <PrintIcon />
+                    <span>Print Datesheet</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-footer-proceed"
+                    onClick={handleConfirmAndProceed}
+                  >
+                    {dateSheetLocked ? 'Slots Locked · Request Change' : 'Confirm & Proceed'}
+                  </button>
+                </div>
+              </div>
+            </footer>
+          </div>
+        </section>
+
+        {/* Panel 3: Two-Tone Editorial Split Change Request Page */}
+        <section id="panel-requests" className="horiz-panel panel-requests" aria-labelledby="requests-heading">
+          <div className="requests-split">
+            {/* Left 60% Deep Burgundy Interactive Pane */}
+            <div className="requests-left panel-scroll">
+              <div className="requests-left-inner">
+                <form id="change-request-form" className="req-top-grid" onSubmit={handleSubmitChangeRequest}>
+                  {/* Sage-Green Handwritten Sticky Note for Reason */}
+                  <div className="reason-sticky-note">
+                    <label htmlFor="req-details-input" className="reason-sticky-label">
+                      Reason for Change:
+                    </label>
+                    <textarea
+                      id="req-details-input"
+                      className="reason-sticky-input"
+                      placeholder="Medical appointment / overlapping schedule."
+                      value={reqDetails}
+                      onChange={e => setReqDetails(e.target.value)}
+                    />
+                  </div>
+
+                  {/* Minimal Borderless Dropdown Fields */}
+                  <div className="req-fields-col">
+                    <div className="req-field-group">
+                      <label htmlFor="req-course-select" className="req-field-label">
+                        Course / Locked Slot
+                      </label>
+                      <div className="req-ghost-select req-ghost-select--multiline">
+                        <span className="req-ghost-value">{selectedCourseDisplay}</span>
+                        <CaretTriangleIcon />
+                        <select
+                          id="req-course-select"
+                          value={reqCourseId}
+                          onChange={e => setReqCourseId(e.target.value)}
+                        >
+                          {rows.map(r => {
+                            const tLabel = TIME_OPTIONS_BY_ID[r.timeId]?.label || r.timeId;
+                            const dLabel = DATE_OPTIONS_BY_ID[r.date]?.label || r.date;
+                            const hLabel = HALL_OPTIONS_BY_ID[r.hall]?.label || r.hall;
+                            return (
+                              <option key={r.id} value={r.id}>
+                                {r.code} — {r.title} ({tLabel}, {dLabel}, {hLabel})
+                              </option>
+                            );
+                          })}
+                          <option value="general">General — Full Date Sheet Unlock</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="req-field-group">
+                      <label htmlFor="req-type-select" className="req-field-label">
+                        Request Type
+                      </label>
+                      <div className="req-ghost-select">
+                        <span className="req-ghost-value">{reqType}</span>
+                        <CaretTriangleIcon />
+                        <select
+                          id="req-type-select"
+                          value={reqType}
+                          onChange={e => setReqType(e.target.value)}
+                        >
+                          {CHANGE_REQUEST_TYPES.map(type => (
+                            <option key={type} value={type}>{type}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="req-field-group">
+                      <span className="req-field-label">Preferred New Slot</span>
+                      <div className="req-inline-pickers">
+                        <div className="req-ghost-select req-ghost-select--compact">
+                          <span className="req-ghost-value">{selectedPrefTimeLabel}</span>
+                          <CaretTriangleIcon />
+                          <select
+                            aria-label="Preferred exam time"
+                            value={reqTimeId}
+                            disabled={reqCourseId === 'general' || reqType === 'Full Date Sheet Unlock'}
+                            onChange={e => setReqTimeId(e.target.value)}
+                          >
+                            <option value="">Keep current time</option>
+                            {EXAM_TIME_OPTIONS.map(t => (
+                              <option key={t.id} value={t.id}>{t.label}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="req-ghost-select req-ghost-select--compact">
+                          <span className="req-ghost-value">{selectedPrefDateLabel}</span>
+                          <CaretTriangleIcon />
+                          <select
+                            aria-label="Preferred exam date"
+                            value={reqDate}
+                            disabled={reqCourseId === 'general' || reqType === 'Full Date Sheet Unlock'}
+                            onChange={e => setReqDate(e.target.value)}
+                          >
+                            <option value="">Keep current date</option>
+                            {EXAM_DATE_OPTIONS.map(d => (
+                              <option key={d.id} value={d.id}>{d.label}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="req-ghost-select req-ghost-select--compact">
+                          <span className="req-ghost-value">{selectedPrefHallLabel}</span>
+                          <CaretTriangleIcon />
+                          <select
+                            aria-label="Preferred exam hall"
+                            value={reqHall}
+                            disabled={reqCourseId === 'general' || reqType === 'Full Date Sheet Unlock'}
+                            onChange={e => setReqHall(e.target.value)}
+                          >
+                            <option value="">Keep current hall</option>
+                            {EXAM_HALL_OPTIONS.map(h => (
+                              <option key={h.id} value={h.id}>{h.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+
+                {/* YOUR REQUESTS Accordion List */}
+                <div className="your-requests-block">
+                  <h3>YOUR REQUESTS</h3>
+
+                  {changeRequests.length === 0 ? (
+                    <p className="queue-empty">No change requests submitted yet.</p>
+                  ) : (
+                    <div className="your-requests-list">
+                      {changeRequests.map(req => {
+                        const isExpanded = expandedReqId === req.id;
+                        const statusClass =
+                          req.status === 'Approved'
+                            ? 'req-status--approved'
+                            : req.status === 'Rejected'
+                              ? 'req-status--rejected'
+                              : 'req-status--pending';
+                        const queueTag = `#${String(req.queueNumber || 0).padStart(2, '0')}`;
+
+                        return (
+                          <section key={req.id} className="your-req-item">
+                            <button
+                              type="button"
+                              className="your-req-trigger"
+                              aria-expanded={isExpanded}
+                              aria-controls={`req-panel-${req.id}`}
+                              onClick={() => setExpandedReqId(prev => (prev === req.id ? null : req.id))}
+                            >
+                              <span className="your-req-title">{req.courseTitle}</span>
+                              <CaretTriangleIcon expanded={isExpanded} />
+                            </button>
+
+                            <AnimatePresence initial={false}>
+                              {isExpanded && (
+                                <motion.div
+                                  id={`req-panel-${req.id}`}
+                                  className="course-row-drawer"
+                                  initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                                  animate={{ height: 'auto', opacity: 1 }}
+                                  exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                                >
+                                  <div className="your-req-drawer-body">
+                                    <div className="your-req-badges">
+                                      <span className="your-req-queue-tag">Queue {queueTag}</span>
+                                      <span className="your-req-code">{req.courseCode}</span>
+                                      <span className="your-req-type">{req.requestType}</span>
+                                      <span className={`req-status-pill ${statusClass}`}>{req.status}</span>
+                                    </div>
+
+                                    {(req.currentSlotSummary || req.requestedSlotSummary) && (
+                                      <div className="queue-slot-diff">
+                                        {req.currentSlotSummary && (
+                                          <div>
+                                            <span>CURRENT SLOT</span>
+                                            <strong>{req.currentSlotSummary}</strong>
+                                          </div>
+                                        )}
+                                        {req.requestedSlotSummary && (
+                                          <div>
+                                            <span>REQUESTED SLOT</span>
+                                            <strong>{req.requestedSlotSummary}</strong>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+
+                                    <p className="queue-detail-text">{req.details}</p>
+                                    <div className="queue-detail-meta">
+                                      <span>Submitted {formatQueueDate(req.submittedAt)}</span>
+                                      {req.adminRemarks && (
+                                        <span className="queue-admin-note">Admin Queue: {req.adminRemarks}</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </section>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Bottom Action Links inside Burgundy Pane */}
+                <div className="requests-left-footer">
+                  <div role="status" className="footer-toast-area">
+                    {toastMessage && <span className="dock-toast">{toastMessage}</span>}
+                  </div>
+                  <div className="req-text-actions">
+                    <button
+                      type="button"
+                      className="btn-req-text"
+                      onClick={handleSaveChangeRequestDraft}
+                    >
+                      Save Draft
+                    </button>
+                    <button
+                      type="submit"
+                      form="change-request-form"
+                      className="btn-req-text btn-req-text--primary"
+                    >
+                      Submit Request
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right 40% Warm Cream Editorial Poster Pane */}
+            <aside className="requests-right">
+              <GhostType
+                as="h2"
+                id="requests-heading"
+                text={'Slot\nChange'}
+                completions={REQUESTS_GHOST_COMPLETIONS}
+                accentColor="#7d9d77"
+                ghostOpacity={0.34}
+                align="left"
+                active={activePanel === 2}
+              />
+
+              <p className="requests-right-copy">
+                Need to adjust a locked exam slot? Submit a change request below to enter the administrator approval queue in arrival order.
+              </p>
+            </aside>
+          </div>
+        </section>
       </main>
+
+      {/* Printable Official Datesheet View (shown only when printing) */}
+      <section className="print-datesheet" aria-label="Printable Examination Datesheet">
+        <div className="print-datesheet-header">
+          <div>
+            <div className="print-brand">EXAMSLOT</div>
+            <h1>Official Examination Datesheet</h1>
+          </div>
+          <div className="print-meta">
+            <div><strong>Student:</strong> {state.profile.name}</div>
+            <div><strong>Student ID:</strong> {state.profile.studentId}</div>
+            <div><strong>Branch:</strong> {branchLocked ? state.profile.branch : 'Pending'}</div>
+            <div><strong>Status:</strong> {dateSheetLocked ? `Locked (${state.dateSheet?.referenceId || 'Confirmed'})` : 'Draft'}</div>
+          </div>
+        </div>
+
+        <table className="print-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Course</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Hall</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.id}>
+                <td>{r.code}</td>
+                <td>{r.title}</td>
+                <td>{DATE_OPTIONS_BY_ID[r.date]?.label || r.date}</td>
+                <td>{TIME_OPTIONS_BY_ID[r.timeId]?.label || r.timeId}</td>
+                <td>{HALL_OPTIONS_BY_ID[r.hall]?.label || r.hall}</td>
+                <td>{r.status === 'done' ? 'Confirmed' : r.status === 'picked' ? 'Selected' : 'Unassigned'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }

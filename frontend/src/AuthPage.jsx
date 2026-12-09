@@ -2,38 +2,14 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FlipCard from './FlipCard';
 import MaskedHeading from './MaskedHeading';
+import { loginUser, registerUser } from './services/authService';
 
-const API = 'http://localhost:5000';
 const GMAIL = /^[^\s@]+@gmail\.com$/i;
 const EMPTY = { name: '', studentId: '', department: '', email: '', password: '', confirm: '', adminCode: '' };
 const LINES = {
   student: 'Find your slot. Ace your exam.',
   admin: 'Plan the slots. Keep exams running smoothly.'
 };
-const FILL =
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice">' +
-      '<defs>' +
-      '<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#ffffff"/><stop offset="1" stop-color="##ffffff"/></linearGradient>' +
-      '</defs>' +
-      '<rect width="1200" height="600" fill="url(#g)"/>' +
-      '</svg>'
-  );
-
-async function post(path, body) {
-  try {
-    const res = await fetch(`${API}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-    const data = await res.json().catch(() => ({}));
-    return res.ok ? { ok: true, data } : { ok: false, error: data.error || 'Something went wrong. Try again.' };
-  } catch {
-    return { ok: false, error: 'Can’t reach the server. Make sure the API is running on port 5000.' };
-  }
-}
 
 function strength(pw) {
   if (!pw) return null;
@@ -123,7 +99,7 @@ function AuthFace({ role, signup, initialEmail, notice, onFlip, onDone, onFail }
 
     setBusy(true);
     const res = signup
-      ? await post('/api/auth/register', {
+      ? await registerUser({
           role,
           name: f.name.trim(),
           studentId: f.studentId.trim(),
@@ -132,10 +108,15 @@ function AuthFace({ role, signup, initialEmail, notice, onFlip, onDone, onFail }
           password: f.password,
           adminCode: f.adminCode
         })
-      : await post('/api/auth/login', { email: f.email.trim(), password: f.password, role });
+      : await loginUser({ email: f.email.trim(), password: f.password, role });
     setBusy(false);
 
     if (res.ok) {
+      if (!signup && res.data?.role !== 'student') {
+        setMsg('Only the Student Dashboard is available right now. Switch to Student to sign in.');
+        onFail?.();
+        return;
+      }
       onDone(res.data, f.email.trim(), role);
     } else {
       setMsg(res.error);
@@ -220,8 +201,18 @@ export default function AuthPage({ mode, onSignIn }) {
   const notice = !signup && state?.registered ? 'Account created. Sign in with the same Gmail and password.' : null;
 
   const done = (data, email, r) => {
-    if (signup) navigate('/login', { state: { registered: true, role: r, email } });
-    else onSignIn({ name: data.name, role: data.role, token: data.token });
+    if (signup) {
+      navigate('/login', { state: { registered: true, role: r, email } });
+    } else {
+      onSignIn({
+        name: data.name,
+        role: data.role,
+        token: data.token,
+        email: data.email || email,
+        studentId: data.studentId
+      });
+      navigate('/dashboard', { replace: true });
+    }
   };
 
   return (
