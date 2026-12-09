@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("EXAMSLOT1.0")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+94fd973b9c17ac3551a735f2e9ae514ba276c03c")]
 [assembly: System.Reflection.AssemblyProductAttribute("EXAMSLOT1.0")]
 [assembly: System.Reflection.AssemblyTitleAttribute("EXAMSLOT1.0")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
