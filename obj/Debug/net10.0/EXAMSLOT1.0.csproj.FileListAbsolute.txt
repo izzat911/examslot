@@ -86,3 +86,19 @@ C:\Users\GH TECH\Downloads\examslot\obj\Debug\net10.0\refint\EXAMSLOT1.0.dll
 C:\Users\GH TECH\Downloads\examslot\obj\Debug\net10.0\EXAMSLOT1.0.pdb
 C:\Users\GH TECH\Downloads\examslot\obj\Debug\net10.0\EXAMSLOT1.0.genruntimeconfig.cache
 C:\Users\GH TECH\Downloads\examslot\obj\Debug\net10.0\ref\EXAMSLOT1.0.dll
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\EXAMSLOT1.0.csproj.AssemblyReference.cache
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.lib.module.js
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.js
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.Config.js
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\HotReload\browser-tools-key.public.json
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\HotReload\browser-tools-key.private.json
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\rpswa.dswa.cache.json
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\EXAMSLOT1.0.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\EXAMSLOT1.0.AssemblyInfoInputs.cache
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\EXAMSLOT1.0.AssemblyInfo.cs
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\EXAMSLOT1.0.csproj.CoreCompileInputs.cache
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\EXAMSLOT1.0.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\EXAMSLOT1.0.sourcelink.json
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\EXAMSLOT1.0.dll
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\refint\EXAMSLOT1.0.dll
+C:\Users\hp\Desktop\DSA PROJECT FILES\examslot\obj\Debug\net10.0\EXAMSLOT1.0.pdb

@@ -156,15 +156,22 @@ function loginLocally(payload) {
 }
 
 async function postApi(path, body) {
-  const res = await fetch(`${API}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  const data = await res.json().catch(() => ({}));
-  return res.ok
-    ? { ok: true, data }
-    : { ok: false, error: data.error || 'Something went wrong. Try again.' };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 1500);
+  try {
+    const res = await fetch(`${API}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal
+    });
+    const data = await res.json().catch(() => ({}));
+    return res.ok
+      ? { ok: true, data }
+      : { ok: false, error: data.error || 'Something went wrong. Try again.' };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function registerUser(payload) {
