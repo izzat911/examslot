@@ -1,0 +1,132 @@
+/* GhostType — AI-style ghost completion headline animation */
+
+.ghost-type {
+  position: relative;
+  display: inline-grid;
+  margin: 0;
+  text-align: left;
+}
+
+.ghost-type--center {
+  justify-items: center;
+}
+
+.ghost-type--right {
+  justify-items: end;
+}
+
+.ghost-type__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ghost-type__sizer,
+.ghost-type__live {
+  grid-area: 1 / 1;
+}
+
+.ghost-type__sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ghost-type__live {
+  display: inline;
+}
+
+.ghost-type__br-space {
+  display: none;
+}
+
+/* Blinking AI editor caret */
+.ghost-type__caret {
+  display: inline-block;
+  width: 0.055em;
+  min-width: 2px;
+  height: 0.86em;
+  margin-left: 0.04em;
+  margin-right: 0.02em;
+  vertical-align: -0.08em;
+  border-radius: 999px;
+  background: var(--gt-accent, #8b5cf6);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gt-accent, #8b5cf6) 55%, transparent);
+}
+
+.ghost-type__caret.is-blinking {
+  animation: ghostCaretBlink 1.05s steps(1, end) infinite;
+}
+
+@keyframes ghostCaretBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+/* Ghost completion + accent accept sweep */
+.ghost-type__completion {
+  position: relative;
+  border-radius: 3px;
+  transition: opacity 0.28s ease, background-color 0.22s ease;
+}
+
+.ghost-type__completion.is-ghost {
+  opacity: var(--gt-ghost-opacity, 0.38);
+}
+
+.ghost-type__completion.is-accepting {
+  opacity: 1;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--gt-accent, #8b5cf6) 32%, transparent) 45%,
+    transparent 100%
+  );
+  background-size: 220% 100%;
+  animation: ghostAcceptSweep 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ghostAcceptSweep {
+  0% {
+    opacity: var(--gt-ghost-opacity, 0.38);
+    background-position: 100% 0;
+  }
+  55% {
+    opacity: 1;
+    background-position: 35% 0;
+  }
+  100% {
+    opacity: 1;
+    background-position: -100% 0;
+  }
+}
+
+.ghost-type__completion.is-accepted {
+  opacity: 1;
+}
+
+.ghost-type__completion.is-selecting {
+  opacity: 0.92;
+  background-color: color-mix(in srgb, var(--gt-accent, #8b5cf6) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost-type__caret {
+    display: none;
+  }
+  .ghost-type__completion {
+    opacity: 1 !important;
+    animation: none !important;
+    background: none !important;
+  }
+}
