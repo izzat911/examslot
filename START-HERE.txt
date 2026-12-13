@@ -1,0 +1,21 @@
+ExamSlot for Windows
+
+Extract the whole ZIP first. Start Docker Desktop in Linux containers mode.
+Open Start-ExamSlot.cmd. This launcher targets the team's Mumbai Supabase project.
+Use the rotated examslot_app password. Never use the password exposed in chat.
+The password prompt is hidden. Paste once and press Enter.
+On the first run enter an unused admin Gmail and choose a separate password.
+On later runs leave admin Gmail blank. Sign in with the existing admin account.
+The first build requires internet and can take several minutes.
+Only run this on a trusted computer. Local Docker administrators can inspect
+container secrets. Press Enter in the launcher to remove the container when done.
+Each launch creates a fresh session key. Sign in again after restarting.
+
+The API creates all eight tables at startup. Do not repeat supabase-setup.sql.
+Check in Supabase SQL Editor with this query. Expect eight rows, all true.
+
+select tablename, rowsecurity from pg_tables where schemaname='examslot';
+
+Register a fictional test student. Stop, relaunch and sign in again to verify
+persistence. Do not run verify.mjs on shared data. No real student records.
+The local website is not publicly deployed. Mail delivery requires SMTP setup.

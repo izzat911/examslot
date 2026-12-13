@@ -1,0 +1,10 @@
+.env*
+.git
+.vs
+ExamSlot.Admin
+**/node_modules
+frontend/dist
+bin
+obj
+wwwroot
+*.dump

@@ -28,6 +28,7 @@ string MakeToken(User u) => new JsonWebTokenHandler().CreateToken(new SecurityTo
 {
     Subject = new ClaimsIdentity(new[]
     {
+        new Claim("av",u.AuthVersion.ToString()),
         new Claim(ClaimTypes.Email, u.Email),
         new Claim(ClaimTypes.Name, u.Name),
         new Claim(ClaimTypes.Role, u.Role)
@@ -36,30 +37,32 @@ string MakeToken(User u) => new JsonWebTokenHandler().CreateToken(new SecurityTo
     SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
 });
 
-// Seed two test accounts on first run
 await using (var conn = await db.OpenConnectionAsync())
 {
-    if (await conn.ExecuteScalarAsync<long>("select count(*) from users") == 0)
-    {
-        const string sql = "insert into users (email, name, role, student_id, department, password_hash) " +
-                           "values (@email, @name, @role, @sid, @dept, @hash)";
-        await conn.ExecuteAsync(sql, new { email = "student.test@gmail.com", name = "Test Student", role = "student", sid = "S1001", dept = "Computer Science", hash = BCrypt.Net.BCrypt.HashPassword("student123") });
-        await conn.ExecuteAsync(sql, new { email = "admin.test@gmail.com", name = "Test Admin", role = "admin", sid = (string?)null, dept = (string?)null, hash = BCrypt.Net.BCrypt.HashPassword("admin123") });
-    }
+    await conn.ExecuteAsync(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "schema.sql")));
+    if (cfg["Admin:Email"] is string address && cfg["Admin:Password"] is string password && password.Length >= 12)
+        await conn.ExecuteAsync("""
+            insert into users(email,name,role,password_hash) values(@email,'Exam office','admin',@hash)
+            on conflict(email) do nothing
+            """, new { email=address.Trim().ToLowerInvariant(), hash=BCrypt.Net.BCrypt.HashPassword(password) });
 }
+app.UseDefaultFiles();
+app.UseStaticFiles();
+Portal.Map(app, db);
 
 app.MapPost("/api/auth/login", async (LoginReq r) =>
 {
     var email = (r.Email ?? "").Trim().ToLowerInvariant();
     await using var conn = await db.OpenConnectionAsync();
-    // Role is part of the lookup, so a student can't sign in on the admin side and vice versa
+
     var u = await conn.QuerySingleOrDefaultAsync<User>(
-        "select email as Email, name as Name, role as Role, password_hash as PasswordHash " +
-        "from users where email = @email and role = @role",
+        "select auth_version as AuthVersion,email as Email, student_id as StudentId, name as Name, role as Role, password_hash as PasswordHash " +
+        "from users where email = @email and active",
         new { email, role = r.Role ?? "" });
     if (u is null || !BCrypt.Net.BCrypt.Verify(r.Password ?? "", u.PasswordHash))
         return Results.Json(new { error = "Wrong email or password for this account type." }, statusCode: 401);
-    return Results.Ok(new { token = MakeToken(u), name = u.Name, role = u.Role });
+    if(u.Role!=r.Role) return Results.Json(new {error="These details are valid. Switch the card to "+(u.Role=="admin"?"Administrator":"Student")+" and sign in there."},statusCode:401);
+    return Results.Ok(new { token = MakeToken(u), studentId = u.StudentId, name = u.Name, role = u.Role });
 });
 
 app.MapPost("/api/auth/register", async (RegisterReq r) =>
@@ -75,7 +78,7 @@ app.MapPost("/api/auth/register", async (RegisterReq r) =>
         !Regex.IsMatch(sid, @"^[A-Z0-9\-]{3,20}$") ? "Student ID must be 3 to 20 letters, numbers or dashes." :
         dept.Length < 2 ? "Enter your department." :
         !gmail.IsMatch(email) ? "Use a Gmail address ending in @gmail.com." :
-        pw.Length < 8 ? "Password must be at least 8 characters." : null;
+        Encoding.UTF8.GetByteCount(pw)>72 ? "Password exceeds 72 bytes." : pw.Length < 8 ? "Password must be at least 8 characters." : null;
     if (err is not null) return Results.Json(new { error = err }, statusCode: 400);
 
     await using var conn = await db.OpenConnectionAsync();
@@ -99,13 +102,16 @@ app.MapPost("/api/auth/register", async (RegisterReq r) =>
     return Results.Json(new { token = MakeToken(u), name, role = "student" }, statusCode: 201);
 });
 
-app.Run("http://localhost:5000");
+app.MapFallbackToFile("index.html");
+app.Run();
 
 record LoginReq(string? Email, string? Password, string? Role);
 record RegisterReq(string? Name, string? StudentId, string? Department, string? Email, string? Password);
 
 class User
 {
+    public int AuthVersion {get;set;}
+    public string? StudentId { get; set; }
     public string Email { get; set; } = "";
     public string Name { get; set; } = "";
     public string Role { get; set; } = "";
