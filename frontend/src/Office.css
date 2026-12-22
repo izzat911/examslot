@@ -1,0 +1,251 @@
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0 6px;
+}
+.bell b {
+  position: absolute;
+  top: -3px;
+  right: -6px;
+  background: #f2a7b5;
+  color: #2c0f15;
+  border-radius: 20px;
+  min-width: 16px;
+  font-size: 11px;
+}
+.office {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.office.inbox {
+  position: absolute;
+  right: 2vw;
+  top: 100%;
+  width: min(390px, 96vw);
+  max-height: 66vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #2c0f15;
+  border: 1px solid #622d39;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 18px 55px #2c0f1580;
+}
+.office .notice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-top: 1px solid #622d39;
+  margin-top: 10px;
+  padding: 12px 0;
+}
+.office small {
+  display: block;
+  color: #f2a7b5;
+  letter-spacing: 0.04em;
+  font-size: 11px;
+}
+.office h1,
+.office h2,
+.office .number {
+  font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 0;
+}
+.office h1 {
+  font-size: clamp(36px, 4vw, 54px);
+}
+.office h2 {
+  font-size: 26px;
+}
+.office .number {
+  font-size: 40px;
+  display: block;
+  margin: 8px 0;
+}
+.office .line {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 0;
+}
+.office button,
+.office input,
+.office select,
+.office textarea {
+  font: inherit;
+  color: inherit;
+  background: #3a141c;
+  border: 1px solid #622d39;
+  border-radius: 7px;
+  padding: 8px 13px;
+  max-width: 100%;
+  transition: background-color 0.15s ease;
+}
+.office select {
+  appearance: auto;
+}
+.office button:hover,
+.office .chosen {
+  background: #4e1e29;
+  border-color: #f2a7b5;
+}
+.office button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.office textarea {
+  width: 100%;
+  min-height: 90px;
+  resize: vertical;
+}
+.office-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  background: rgba(44, 15, 21, 0.73);
+}
+.office-layout aside {
+  background: rgba(54, 12, 20, 0.9);
+  padding: 26px 12px;
+  overflow: auto;
+}
+.office-layout aside button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin-bottom: 6px;
+  border-color: transparent;
+  background: transparent;
+  white-space: nowrap;
+}
+.office-layout main {
+  overflow: auto;
+  padding: clamp(16px, 4vw, 56px);
+  scrollbar-color: #622d39 #2c0f15;
+}
+.office .panel,
+.office .metric {
+  background: rgba(54, 12, 20, 0.9);
+  border: 1px solid #622d39;
+  border-radius: 14px;
+  padding: 20px;
+  text-align: left;
+}
+.office .panel {
+  margin: 16px 0;
+  overflow: auto;
+}
+.office .metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
+  gap: 12px;
+  margin: 22px 0;
+}
+.office .columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+.office table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.office td,
+.office th {
+  padding: 12px 9px;
+  border-bottom: 1px solid #622d39;
+  white-space: nowrap;
+}
+.office th,
+.office summary {
+  color: #f2a7b5;
+  cursor: pointer;
+}
+.office progress {
+  accent-color: #f2a7b5;
+  width: 100%;
+}
+.office .feedback {
+  position: sticky;
+  top: 0;
+  background: #4e1e29;
+  padding: 10px;
+  z-index: 1;
+}
+@media (max-width: 760px) {
+  .office-layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .office-layout aside {
+    display: flex;
+    flex-shrink: 0;
+    padding: 8px;
+  }
+  .office-layout aside button {
+    width: auto;
+    margin: 0;
+  }
+  .office-layout main {
+    flex: 1;
+  }
+}
+@media print {
+  .notice-area,
+  .office-layout aside,
+  .office-layout button,
+  .admin-shell header {
+    display: none !important;
+  }
+  .admin-shell,
+  .office-layout,
+  .office-layout main,
+  .office .panel {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    color: black !important;
+    background: white !important;
+  }
+}
+.office.account-dialog {
+  margin: auto;
+  width: min(760px, 94vw);
+  max-height: 88vh;
+  padding: 24px;
+  border: 1px solid #622d39;
+  background: #2c0f15;
+  color: inherit;
+  font: inherit;
+  line-height: 1.55;
+  border-radius: 16px;
+  overscroll-behavior: contain;
+}
+.account-dialog::backdrop {
+  background: rgba(44, 15, 21, 0.73);
+}
+@media print {
+  .account-dialog,
+  .account-dialog::backdrop {
+    display: none !important;
+  }
+}
+.office.recovery {
+  color: #f7ecee;
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+.office.recovery input {
+  display: block;
+  width: 100%;
+  padding: 12px;
+}

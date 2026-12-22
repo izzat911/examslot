@@ -9,7 +9,9 @@ function renderMultiline(str) {
       {idx > 0 && (
         <>
           <br className="ghost-type__br" />
-          <span className="ghost-type__br-space" aria-hidden="true"> </span>
+          <span className="ghost-type__br-space" aria-hidden="true">
+            {' '}
+          </span>
         </>
       )}
       {part}
@@ -51,20 +53,23 @@ export default function GhostType({
   ...rest
 }) {
   const safeCompletions = useMemo(
-    () => (Array.isArray(completions) && completions.length > 0 ? completions : ['']),
-    [completions]
+    () =>
+      Array.isArray(completions) && completions.length > 0 ? completions : [''],
+    [completions],
   );
 
   const [reduceMotion, setReduceMotion] = useState(() =>
     typeof window !== 'undefined'
-      ? Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
-      : false
+      ? Boolean(
+          window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+        )
+      : false,
   );
 
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     if (!mq) return undefined;
-    const onChange = e => setReduceMotion(e.matches);
+    const onChange = (e) => setReduceMotion(e.matches);
     mq.addEventListener?.('change', onChange);
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
@@ -79,11 +84,13 @@ export default function GhostType({
   const [phase, setPhase] = useState(reduceMotion ? 'holding' : 'typing');
   const [typedLen, setTypedLen] = useState(reduceMotion ? text.length : 0);
   const [compIndex, setCompIndex] = useState(0);
-  const [ghostTokensShown, setGhostTokensShown] = useState(reduceMotion ? 999 : 0);
+  const [ghostTokensShown, setGhostTokensShown] = useState(
+    reduceMotion ? 999 : 0,
+  );
   const timersRef = useRef([]);
 
   const clearTimers = () => {
-    timersRef.current.forEach(id => clearTimeout(id));
+    timersRef.current.forEach((id) => clearTimeout(id));
     timersRef.current = [];
   };
 
@@ -106,19 +113,21 @@ export default function GhostType({
       timersRef.current.push(id);
     };
 
-    const runSuggestion = idx => {
+    const runSuggestion = (idx) => {
       const target = safeCompletions[idx] || '';
       const tokens = tokenizeGhost(target);
       setCompIndex(idx);
       setGhostTokensShown(0);
       setPhase('thinking');
 
-      const streamNext = tokenIdx => {
+      const streamNext = (tokenIdx) => {
         if (tokenIdx <= tokens.length) {
           setPhase('streaming');
           setGhostTokensShown(tokenIdx);
           if (tokenIdx < tokens.length) {
-            const jitter = Math.round((Math.sin(tokenIdx * 2.1) * 0.22 + 1) * streamSpeed);
+            const jitter = Math.round(
+              (Math.sin(tokenIdx * 2.1) * 0.22 + 1) * streamSpeed,
+            );
             schedule(() => streamNext(tokenIdx + 1), jitter);
           } else {
             // Wait acceptDelay, then run the accent accept sweep
@@ -150,12 +159,19 @@ export default function GhostType({
     setGhostTokensShown(0);
     setPhase('typing');
 
-    const typeNext = charIdx => {
+    const typeNext = (charIdx) => {
       setTypedLen(charIdx);
       if (charIdx < text.length) {
         const ch = text[charIdx];
-        const base = ch === '\n' ? typeSpeed * 1.8 : ch === ' ' ? typeSpeed * 0.7 : typeSpeed;
-        const variation = Math.round((Math.cos(charIdx * 1.7) * 0.25 + 1) * base);
+        const base =
+          ch === '\n'
+            ? typeSpeed * 1.8
+            : ch === ' '
+              ? typeSpeed * 0.7
+              : typeSpeed;
+        const variation = Math.round(
+          (Math.cos(charIdx * 1.7) * 0.25 + 1) * base,
+        );
         schedule(() => typeNext(charIdx + 1), variation);
       } else {
         runSuggestion(0);
@@ -168,10 +184,24 @@ export default function GhostType({
       cancelled = true;
       clearTimers();
     };
-  }, [text, safeCompletions, typeSpeed, streamSpeed, thinkDelay, acceptDelay, holdDelay, loop, active, reduceMotion]);
+  }, [
+    text,
+    safeCompletions,
+    typeSpeed,
+    streamSpeed,
+    thinkDelay,
+    acceptDelay,
+    holdDelay,
+    loop,
+    active,
+    reduceMotion,
+  ]);
 
   const currentCompletion = safeCompletions[compIndex] || '';
-  const currentTokens = useMemo(() => tokenizeGhost(currentCompletion), [currentCompletion]);
+  const currentTokens = useMemo(
+    () => tokenizeGhost(currentCompletion),
+    [currentCompletion],
+  );
   const visibleGhost = currentTokens.slice(0, ghostTokensShown).join('');
   const typedPrefix = text.slice(0, typedLen);
 
@@ -186,8 +216,10 @@ export default function GhostType({
   }, [text, safeCompletions]);
 
   const Tag = as;
-  const isAccepted = phase === 'accepting' || phase === 'holding' || phase === 'selecting';
-  const showGhost = (phase === 'streaming' || isAccepted) && visibleGhost.length > 0;
+  const isAccepted =
+    phase === 'accepting' || phase === 'holding' || phase === 'selecting';
+  const showGhost =
+    (phase === 'streaming' || isAccepted) && visibleGhost.length > 0;
   const caretAtEnd = isAccepted;
   const caretBlink = phase === 'thinking' || phase === 'holding';
 
@@ -196,13 +228,20 @@ export default function GhostType({
     '--gt-ghost-opacity': ghostOpacity,
     ...(textColor ? { color: textColor } : {}),
     ...(fontFamily ? { fontFamily } : {}),
-    ...(fontSize ? { fontSize: typeof fontSize === 'number' ? `${fontSize}px` : fontSize } : {}),
+    ...(fontSize
+      ? { fontSize: typeof fontSize === 'number' ? `${fontSize}px` : fontSize }
+      : {}),
     ...(fontWeight ? { fontWeight } : {}),
     ...(lineHeight ? { lineHeight } : {}),
     ...(letterSpacing !== undefined
-      ? { letterSpacing: typeof letterSpacing === 'number' ? `${letterSpacing}em` : letterSpacing }
+      ? {
+          letterSpacing:
+            typeof letterSpacing === 'number'
+              ? `${letterSpacing}em`
+              : letterSpacing,
+        }
       : {}),
-    ...style
+    ...style,
   };
 
   return (
@@ -212,7 +251,9 @@ export default function GhostType({
       {...rest}
     >
       {/* Screen readers always read the full first headline */}
-      <span className="ghost-type__sr">{`${text}${safeCompletions[0] || ''}`.replace(/\n/g, ' ')}</span>
+      <span className="ghost-type__sr">
+        {`${text}${safeCompletions[0] || ''}`.replace(/\n/g, ' ')}
+      </span>
 
       {/* Invisible sizer prevents any vertical or horizontal layout shift while typing */}
       <span className="ghost-type__sizer" aria-hidden="true">
@@ -221,9 +262,13 @@ export default function GhostType({
 
       {/* Live animated layer */}
       <span className="ghost-type__live" aria-hidden="true">
-        <span className="ghost-type__prefix">{renderMultiline(typedPrefix)}</span>
+        <span className="ghost-type__prefix">
+          {renderMultiline(typedPrefix)}
+        </span>
         {!caretAtEnd && (
-          <span className={`ghost-type__caret ${caretBlink ? 'is-blinking' : ''}`} />
+          <span
+            className={`ghost-type__caret ${caretBlink ? 'is-blinking' : ''}`}
+          />
         )}
         {showGhost && (
           <span
@@ -232,7 +277,7 @@ export default function GhostType({
               phase === 'streaming' ? 'is-ghost' : '',
               phase === 'accepting' ? 'is-accepting' : '',
               phase === 'holding' ? 'is-accepted' : '',
-              phase === 'selecting' ? 'is-selecting' : ''
+              phase === 'selecting' ? 'is-selecting' : '',
             ]
               .filter(Boolean)
               .join(' ')}
@@ -241,7 +286,9 @@ export default function GhostType({
           </span>
         )}
         {caretAtEnd && !reduceMotion && (
-          <span className={`ghost-type__caret ${caretBlink ? 'is-blinking' : ''}`} />
+          <span
+            className={`ghost-type__caret ${caretBlink ? 'is-blinking' : ''}`}
+          />
         )}
       </span>
     </Tag>

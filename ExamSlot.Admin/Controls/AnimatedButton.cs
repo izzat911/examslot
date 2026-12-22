@@ -13,17 +13,27 @@ public sealed class AnimatedButton : Button
     private bool _isPressed;
     private CancellationTokenSource? _hoverAnim;
 
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public int CornerRadius { get; set; } = 8;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Color NormalBackColor { get; set; } = ExamSlotTheme.ButtonSecondarySurface;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Color HoverBackColor { get; set; } = ExamSlotTheme.ButtonActiveSurface;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Color NormalForeColor { get; set; } = ExamSlotTheme.SoftText;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Color HoverForeColor { get; set; } = ExamSlotTheme.IvoryHeading;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Color NormalBorderColor { get; set; } = ExamSlotTheme.ControlBorder;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Color HoverBorderColor { get; set; } = ExamSlotTheme.DrawerAccentBorder;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool HasBorder { get; set; } = true;
 
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool IsNavTab { get; set; }
     public bool IsActiveNav { get; private set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Color ActiveIndicatorColor { get; set; } = ExamSlotTheme.RoseAccent;
     private double _activeProgress;
     private CancellationTokenSource? _activeAnim;

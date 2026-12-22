@@ -36,7 +36,7 @@ export function formatExamDate(isoDate) {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
-    year: 'numeric'
+    year: 'numeric',
   });
 }
 
@@ -93,12 +93,16 @@ export function detectScheduleConflicts(courses, selectedSlotsByCourse) {
 
   for (let i = 0; i < courses.length; i += 1) {
     const courseA = courses[i];
-    const slotA = courseA.slots.find(s => s.id === selectedSlotsByCourse[courseA.id]);
+    const slotA = courseA.slots.find(
+      (s) => s.id === selectedSlotsByCourse[courseA.id],
+    );
     if (!slotA) continue;
 
     for (let j = i + 1; j < courses.length; j += 1) {
       const courseB = courses[j];
-      const slotB = courseB.slots.find(s => s.id === selectedSlotsByCourse[courseB.id]);
+      const slotB = courseB.slots.find(
+        (s) => s.id === selectedSlotsByCourse[courseB.id],
+      );
       if (!slotB) continue;
 
       if (slotsOverlap(slotA, slotB)) {
@@ -108,32 +112,32 @@ export function detectScheduleConflicts(courses, selectedSlotsByCourse) {
           courseA,
           slotA,
           courseB,
-          slotB
+          slotB,
         });
         courseConflicts[courseA.id].push({
           courseId: courseB.id,
           code: courseB.code,
           title: courseB.title,
-          slot: slotB
+          slot: slotB,
         });
         courseConflicts[courseB.id].push({
           courseId: courseA.id,
           code: courseA.code,
           title: courseA.title,
-          slot: slotA
+          slot: slotA,
         });
       } else if (isBoundaryHandoff(slotA, slotB)) {
         courseHandoffs[courseA.id].push({
           courseId: courseB.id,
           code: courseB.code,
           title: courseB.title,
-          slot: slotB
+          slot: slotB,
         });
         courseHandoffs[courseB.id].push({
           courseId: courseA.id,
           code: courseA.code,
           title: courseA.title,
-          slot: slotA
+          slot: slotA,
         });
       }
     }
@@ -146,11 +150,18 @@ export function detectScheduleConflicts(courses, selectedSlotsByCourse) {
  * Checks whether a candidate slot for `targetCourse` conflicts with any
  * currently selected slot of the other courses.
  */
-export function getSlotConflictsWithOthers(targetCourseId, candidateSlot, courses, selectedSlotsByCourse) {
+export function getSlotConflictsWithOthers(
+  targetCourseId,
+  candidateSlot,
+  courses,
+  selectedSlotsByCourse,
+) {
   const clashingCourses = [];
   for (const other of courses) {
     if (other.id === targetCourseId) continue;
-    const otherSlot = other.slots.find(s => s.id === selectedSlotsByCourse[other.id]);
+    const otherSlot = other.slots.find(
+      (s) => s.id === selectedSlotsByCourse[other.id],
+    );
     if (otherSlot && slotsOverlap(candidateSlot, otherSlot)) {
       clashingCourses.push(other);
     }
@@ -163,14 +174,27 @@ export function getSlotConflictsWithOthers(targetCourseId, candidateSlot, course
  * with the currently selected slots of all other courses.
  * If `preferDifferent` is true, avoids returning the currently selected slot when possible.
  */
-export function findConflictFreeSlot(targetCourse, courses, selectedSlotsByCourse, preferDifferent = true) {
+export function findConflictFreeSlot(
+  targetCourse,
+  courses,
+  selectedSlotsByCourse,
+  preferDifferent = true,
+) {
   const currentSlotId = selectedSlotsByCourse[targetCourse.id];
   const ordered = preferDifferent
-    ? [...targetCourse.slots.filter(s => s.id !== currentSlotId), ...targetCourse.slots.filter(s => s.id === currentSlotId)]
+    ? [
+        ...targetCourse.slots.filter((s) => s.id !== currentSlotId),
+        ...targetCourse.slots.filter((s) => s.id === currentSlotId),
+      ]
     : targetCourse.slots;
 
   for (const slot of ordered) {
-    const clashes = getSlotConflictsWithOthers(targetCourse.id, slot, courses, selectedSlotsByCourse);
+    const clashes = getSlotConflictsWithOthers(
+      targetCourse.id,
+      slot,
+      courses,
+      selectedSlotsByCourse,
+    );
     if (clashes.length === 0) {
       return slot;
     }
@@ -184,7 +208,9 @@ export function findConflictFreeSlot(targetCourse, courses, selectedSlotsByCours
 export function buildChronologicalDateSheet(courses, selectedSlotsByCourse) {
   const entries = [];
   for (const course of courses) {
-    const slot = course.slots.find(s => s.id === selectedSlotsByCourse[course.id]);
+    const slot = course.slots.find(
+      (s) => s.id === selectedSlotsByCourse[course.id],
+    );
     if (!slot) continue;
     entries.push({ course, slot });
   }
@@ -192,7 +218,9 @@ export function buildChronologicalDateSheet(courses, selectedSlotsByCourse) {
     if (a.slot.date !== b.slot.date) {
       return a.slot.date.localeCompare(b.slot.date);
     }
-    const startDiff = parseTimeToMinutes(a.slot.startTime) - parseTimeToMinutes(b.slot.startTime);
+    const startDiff =
+      parseTimeToMinutes(a.slot.startTime) -
+      parseTimeToMinutes(b.slot.startTime);
     if (startDiff !== 0) return startDiff;
     return a.course.code.localeCompare(b.course.code);
   });
@@ -206,14 +234,22 @@ export function buildChronologicalDateSheet(courses, selectedSlotsByCourse) {
 export function findRowClashes(targetRow, allRows, timeOptionsById) {
   const timeA = timeOptionsById[targetRow.timeId];
   if (!timeA || !targetRow.date) return [];
-  const slotA = { date: targetRow.date, startTime: timeA.startTime, endTime: timeA.endTime };
+  const slotA = {
+    date: targetRow.date,
+    startTime: timeA.startTime,
+    endTime: timeA.endTime,
+  };
 
   const clashes = [];
   for (const other of allRows) {
     if (other.id === targetRow.id || other.status === 'none') continue;
     const timeB = timeOptionsById[other.timeId];
     if (!timeB || !other.date) continue;
-    const slotB = { date: other.date, startTime: timeB.startTime, endTime: timeB.endTime };
+    const slotB = {
+      date: other.date,
+      startTime: timeB.startTime,
+      endTime: timeB.endTime,
+    };
     if (slotsOverlap(slotA, slotB)) {
       clashes.push(other);
     }
@@ -243,7 +279,7 @@ export function detectRowScheduleConflicts(rows, timeOptionsById) {
       if (
         slotsOverlap(
           { date: a.date, startTime: timeA.startTime, endTime: timeA.endTime },
-          { date: b.date, startTime: timeB.startTime, endTime: timeB.endTime }
+          { date: b.date, startTime: timeB.startTime, endTime: timeB.endTime },
         )
       ) {
         rowConflicts[a.id].push(b);
@@ -252,4 +288,9 @@ export function detectRowScheduleConflicts(rows, timeOptionsById) {
     }
   }
   return rowConflicts;
+}
+export function chronological(rows) {
+  return [...rows].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.timeId.localeCompare(b.timeId),
+  );
 }

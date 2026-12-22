@@ -2,8 +2,8 @@ namespace ExamSlot.Admin.Models;
 
 public sealed class AdminSession
 {
-    public string Name { get; set; } = "Test Admin";
-    public string Email { get; set; } = "admin.test@gmail.com";
+    public string Name { get; set; } = "Administrator";
+    public string Email { get; set; } = string.Empty;
     public string Department { get; set; } = "Examinations Office";
     public string Role { get; set; } = "admin";
 }

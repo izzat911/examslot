@@ -1,0 +1,17 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      Db__ConnectionString: "Host=${POOLER_HOST:?Session pooler hostname required};Port=5432;Database=postgres;Username=examslot_app.${PROJECT_REF:?Project reference required};SSL Mode=VerifyFull;Search Path=examslot;Maximum Pool Size=4"
+      PGPASSWORD: ${APP_DB_PASSWORD:?App role password required}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY}
+      Admin__Email: ${ADMIN_EMAIL:-}
+      Admin__Password: ${ADMIN_PASSWORD:-}
+      Admin__SignupCode: ${ADMIN_SIGNUP_CODE:-}
+      Mail__Host: ${MAIL_HOST:-}
+      Mail__Port: ${MAIL_PORT:-587}
+      Mail__From: ${MAIL_FROM:-}
+      Mail__User: ${MAIL_USER:-}
+      Mail__Password: ${MAIL_PASSWORD:-}

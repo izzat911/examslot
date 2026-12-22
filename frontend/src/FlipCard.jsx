@@ -8,7 +8,7 @@ import {
   useMotionValue,
   useReducedMotion,
   useSpring,
-  useTransform
+  useTransform,
 } from 'motion/react';
 
 import './FlipCard.css';
@@ -20,10 +20,11 @@ const FLING = 0.16;
 const HISTORY_MS = 90;
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const snap = deg => Math.round(deg / 180) * 180;
-const isBack = deg => Math.abs(Math.round(deg / 180)) % 2 === 1;
+const snap = (deg) => Math.round(deg / 180) * 180;
+const isBack = (deg) => Math.abs(Math.round(deg / 180)) % 2 === 1;
 // PATCH: ignore events that come from form controls inside the faces
-const fromControl = e => !!e.target.closest?.('input,textarea,select,button,a,label,[data-noflip]');
+const fromControl = (e) =>
+  !!e.target.closest?.('input,textarea,select,button,a,label,[data-noflip]');
 
 export default function FlipCard({
   front = null,
@@ -53,7 +54,7 @@ export default function FlipCard({
   shadowOpacity = 0.45,
   disabled = false,
   ariaLabel = 'Flip card',
-  className = ''
+  className = '',
 }) {
   const reduce = useReducedMotion();
   const controlled = flipped !== undefined;
@@ -79,9 +80,11 @@ export default function FlipCard({
   const sumY = useTransform([turn, tiltY], ([t, y]) => t + y);
   const turnY = useMotionTemplate`perspective(${perspective}px) scale(${lift}) rotateX(${tiltX}deg) rotateY(${sumY}deg)`;
   const turnX = useMotionTemplate`perspective(${perspective}px) scale(${lift}) rotateY(${tiltY}deg) rotateX(${sumX}deg)`;
-  const facing = useTransform(turn, t => Math.abs(Math.cos((t * Math.PI) / 180)));
-  const spread = useTransform(facing, f => 0.08 + 0.92 * f);
-  const shade = useTransform(facing, f => 0.1 + 0.9 * f * f);
+  const facing = useTransform(turn, (t) =>
+    Math.abs(Math.cos((t * Math.PI) / 180)),
+  );
+  const spread = useTransform(facing, (f) => 0.08 + 0.92 * f);
+  const shade = useTransform(facing, (f) => 0.1 + 0.9 * f * f);
   const gxPct = useMotionTemplate`${gx}%`;
   const gyPct = useMotionTemplate`${gy}%`;
 
@@ -89,14 +92,21 @@ export default function FlipCard({
     spin.current?.stop();
     target.current = to;
     if (instant || reduce) turn.jump(to);
-    else spin.current = animate(turn, to, { type: 'spring', stiffness, damping, velocity, restDelta: 0.05 });
+    else
+      spin.current = animate(turn, to, {
+        type: 'spring',
+        stiffness,
+        damping,
+        velocity,
+        restDelta: 0.05,
+      });
     const next = isBack(to);
     if (next === shownRef.current) return;
     shownRef.current = next;
     if (!controlled) setInner(next);
     onFlipChange?.(next);
   };
-  const flip = instant => {
+  const flip = (instant) => {
     const base = snap(turn.get());
     settle(isBack(base) ? base - 180 : base + 180, 0, instant);
   };
@@ -113,7 +123,13 @@ export default function FlipCard({
     spin.current?.stop();
     target.current = isBack(base) ? base - 180 : base + 180;
     if (reduce) turn.jump(target.current);
-    else spin.current = animate(turn, target.current, { type: 'spring', stiffness, damping, restDelta: 0.05 });
+    else
+      spin.current = animate(turn, target.current, {
+        type: 'spring',
+        stiffness,
+        damping,
+        restDelta: 0.05,
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flipped]);
   useEffect(() => () => spin.current?.stop(), []);
@@ -122,7 +138,7 @@ export default function FlipCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled]);
 
-  const onPointerDown = e => {
+  const onPointerDown = (e) => {
     if (fromControl(e)) return;
     if (disabled || e.button !== 0 || grip.current) return;
     try {
@@ -136,11 +152,11 @@ export default function FlipCard({
       base: turn.get(),
       moved: false,
       slop: e.pointerType === 'touch' ? SLOP.coarse : SLOP.fine,
-      hist: []
+      hist: [],
     };
     if (!reduce) lift.set(hoverScale);
   };
-  const onPointerMove = e => {
+  const onPointerMove = (e) => {
     const g = grip.current;
     if (g && g.id === e.pointerId) {
       const d = axis === 'x' ? e.clientY - g.y : e.clientX - g.x;
@@ -152,12 +168,14 @@ export default function FlipCard({
         tiltY.set(0);
         sheen.set(0);
       }
-      const span = dragDistance > 0 ? dragDistance : axis === 'x' ? height : width;
+      const span =
+        dragDistance > 0 ? dragDistance : axis === 'x' ? height : width;
       const deg = g.base + (axis === 'x' ? -1 : 1) * (d / span) * 180;
       turn.set(deg);
       const now = performance.now();
       g.hist.push({ t: now, v: deg });
-      while (g.hist.length > 2 && now - g.hist[0].t > HISTORY_MS) g.hist.shift();
+      while (g.hist.length > 2 && now - g.hist[0].t > HISTORY_MS)
+        g.hist.shift();
       return;
     }
     if (!tilt || reduce || disabled || e.pointerType === 'touch') return;
@@ -175,10 +193,12 @@ export default function FlipCard({
     if (!g || g.id !== e.pointerId) return;
     grip.current = null;
     try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      if (e.currentTarget.hasPointerCapture(e.pointerId))
+        e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
     setDragging(false);
-    if (e.pointerType === 'touch' || !rootRef.current?.matches(':hover')) rest();
+    if (e.pointerType === 'touch' || !rootRef.current?.matches(':hover'))
+      rest();
     if (!g.moved) {
       if (!cancelled && flipOnClick) flip(false);
       else settle(target.current, 0, false);
@@ -190,16 +210,22 @@ export default function FlipCard({
     const b = g.hist[g.hist.length - 1];
     if (!cancelled && a && b && b.t > a.t && performance.now() - b.t < 60)
       velocity = ((b.v - a.v) / (b.t - a.t)) * 1000;
-    const to = cancelled ? snap(g.base) : clamp(snap(here + velocity * FLING), snap(here) - 180, snap(here) + 180);
+    const to = cancelled
+      ? snap(g.base)
+      : clamp(
+          snap(here + velocity * FLING),
+          snap(here) - 180,
+          snap(here) + 180,
+        );
     settle(to, velocity, false);
   };
-  const onKeyDown = e => {
+  const onKeyDown = (e) => {
     if (fromControl(e)) return;
     if (disabled || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     if (!e.repeat) flip(true);
   };
-  const onClick = e => {
+  const onClick = (e) => {
     if (fromControl(e)) return;
     if (!disabled && flipOnClick && e.detail === 0) flip(true);
   };
@@ -208,7 +234,7 @@ export default function FlipCard({
     transform: axis === 'x' ? turnX : turnY,
     '--fc-gx': gxPct,
     '--fc-gy': gyPct,
-    '--fc-sheen': sheen
+    '--fc-sheen': sheen,
   };
 
   return (
@@ -225,18 +251,19 @@ export default function FlipCard({
       data-fade={reduce ? (shown ? 'back' : 'front') : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={e => release(e, false)}
-      onPointerCancel={e => release(e, true)}
-      onLostPointerCapture={e => release(e, true)}
-      onPointerEnter={e => {
-        if (!reduce && !disabled && e.pointerType !== 'touch') lift.set(hoverScale);
+      onPointerUp={(e) => release(e, false)}
+      onPointerCancel={(e) => release(e, true)}
+      onLostPointerCapture={(e) => release(e, true)}
+      onPointerEnter={(e) => {
+        if (!reduce && !disabled && e.pointerType !== 'touch')
+          lift.set(hoverScale);
       }}
       onPointerLeave={() => {
         if (!grip.current) rest();
       }}
       onKeyDown={onKeyDown}
       onClick={onClick}
-      onDragStart={e => e.preventDefault()}
+      onDragStart={(e) => e.preventDefault()}
       style={{
         '--fc-w': `${width}px`,
         '--fc-h': `${height}px`,
@@ -245,24 +272,43 @@ export default function FlipCard({
         '--fc-ink': color,
         '--fc-shadow': shadowColor,
         '--fc-shadow-o': shadowOpacity,
-        '--fc-glare': glareOpacity
+        '--fc-glare': glareOpacity,
       }}
     >
       {shadow ? (
         <motion.span
           className="flip-card__shadow"
           aria-hidden="true"
-          style={axis === 'x' ? { scaleY: spread, opacity: shade } : { scaleX: spread, opacity: shade }}
+          style={
+            axis === 'x'
+              ? { scaleY: spread, opacity: shade }
+              : { scaleX: spread, opacity: shade }
+          }
         />
       ) : null}
-      <motion.div className="flip-card__rotor" style={reduce ? undefined : rotorStyle}>
-        <div className="flip-card__face flip-card__face--front" aria-hidden={shown} inert={shown}>
+      <motion.div
+        className="flip-card__rotor"
+        style={reduce ? undefined : rotorStyle}
+      >
+        <div
+          className="flip-card__face flip-card__face--front"
+          aria-hidden={shown}
+          inert={shown}
+        >
           {front}
-          {glare ? <span className="flip-card__glare" aria-hidden="true" /> : null}
+          {glare ? (
+            <span className="flip-card__glare" aria-hidden="true" />
+          ) : null}
         </div>
-        <div className="flip-card__face flip-card__face--back" aria-hidden={!shown} inert={!shown}>
+        <div
+          className="flip-card__face flip-card__face--back"
+          aria-hidden={!shown}
+          inert={!shown}
+        >
           {back}
-          {glare ? <span className="flip-card__glare" aria-hidden="true" /> : null}
+          {glare ? (
+            <span className="flip-card__glare" aria-hidden="true" />
+          ) : null}
         </div>
       </motion.div>
     </div>

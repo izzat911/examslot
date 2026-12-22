@@ -11,7 +11,7 @@ namespace ExamSlot.Admin.Dialogs;
 /// </summary>
 public sealed class AddBranchDialog : Form
 {
-    private readonly SampleAdminStore _store;
+    private readonly AdminStore _store;
 
     private TextBox _idBox = null!;
     private TextBox _nameBox = null!;
@@ -21,7 +21,7 @@ public sealed class AddBranchDialog : Form
 
     public BranchItem? CreatedBranch { get; private set; }
 
-    public AddBranchDialog(SampleAdminStore store)
+    public AddBranchDialog(AdminStore store)
     {
         _store = store;
 
@@ -201,9 +201,12 @@ public sealed class AddBranchDialog : Form
         return panel;
     }
 
-    private void SubmitBranch()
+    private async void SubmitBranch()
     {
-        var (ok, message, branch) = _store.AddBranch(_idBox.Text, _nameBox.Text, _locationBox.Text);
+        Enabled = false;
+        var (ok, message, branch) = await _store.AddBranchAsync(_idBox.Text, _nameBox.Text, _locationBox.Text);
+        if (IsDisposed) return;
+        Enabled = true;
         if (!ok)
         {
             _errorLabel.Text = message;

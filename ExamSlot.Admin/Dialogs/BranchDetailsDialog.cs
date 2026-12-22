@@ -11,7 +11,7 @@ namespace ExamSlot.Admin.Dialogs;
 /// </summary>
 public sealed class BranchDetailsDialog : Form
 {
-    public BranchDetailsDialog(BranchItem branch, SampleAdminStore store)
+    public BranchDetailsDialog(BranchItem branch, AdminStore store)
     {
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterParent;
@@ -31,7 +31,7 @@ public sealed class BranchDetailsDialog : Form
         BuildUi(branch, store);
     }
 
-    private void BuildUi(BranchItem branch, SampleAdminStore store)
+    private void BuildUi(BranchItem branch, AdminStore store)
     {
         int courseCount = store.Courses.Count(c =>
             string.Equals(c.BranchName, branch.Name, StringComparison.OrdinalIgnoreCase));

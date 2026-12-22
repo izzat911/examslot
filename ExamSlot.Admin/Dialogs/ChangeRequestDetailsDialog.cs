@@ -13,7 +13,7 @@ namespace ExamSlot.Admin.Dialogs;
 public sealed class ChangeRequestDetailsDialog : Form
 {
     private readonly ChangeRequestItem _request;
-    private readonly SampleAdminStore _store;
+    private readonly AdminStore _store;
     private readonly bool _isNextInQueue;
 
     private TextBox _remarksBox = null!;
@@ -21,7 +21,7 @@ public sealed class ChangeRequestDetailsDialog : Form
 
     public string OutcomeMessage { get; private set; } = string.Empty;
 
-    public ChangeRequestDetailsDialog(ChangeRequestItem request, SampleAdminStore store, bool isNextInQueue)
+    public ChangeRequestDetailsDialog(ChangeRequestItem request, AdminStore store, bool isNextInQueue)
     {
         _request = request;
         _store = store;
@@ -186,7 +186,7 @@ public sealed class ChangeRequestDetailsDialog : Form
         };
 
         string initialRemarks = _request.AdminRemarks;
-        bool isDefaultQueuedText =
+        bool isDefaultQueuedText = initialRemarks == "Awaiting review" ||
             initialRemarks.StartsWith("Queued for review", StringComparison.OrdinalIgnoreCase) ||
             initialRemarks.StartsWith("Awaiting administrator review", StringComparison.OrdinalIgnoreCase);
 
@@ -200,7 +200,7 @@ public sealed class ChangeRequestDetailsDialog : Form
             Font = ExamSlotTheme.CreateUiFont(9.3f, FontStyle.Regular),
             Location = new Point(12, 10),
             Size = new Size(remarksShell.Width - 24, remarksShell.Height - 20),
-            ReadOnly = !isPending,
+            ReadOnly = !isPending || !_isNextInQueue,
             Text = isPending && isDefaultQueuedText ? string.Empty : initialRemarks,
             PlaceholderText = isPending ? "Write clear decision remarks for the student..." : string.Empty
         };
@@ -209,7 +209,7 @@ public sealed class ChangeRequestDetailsDialog : Form
         y += 102;
         _validationLabel = new Label
         {
-            Text = isPending ? string.Empty : "Already processed — this request cannot be modified again.",
+            Text = isPending ? (_isNextInQueue ? "" : "Process earlier requests first.") : "Decision recorded.",
             Font = ExamSlotTheme.CreateUiFont(8.5f, isPending ? FontStyle.Regular : FontStyle.Italic),
             ForeColor = isPending ? ColorTranslator.FromHtml("#a81f38") : ExamSlotTheme.CreamBodyText,
             AutoSize = true,
@@ -254,7 +254,7 @@ public sealed class ChangeRequestDetailsDialog : Form
             btnClose
         });
 
-        if (isPending)
+        if (isPending && _isNextInQueue)
         {
             btnClose.Location = new Point(30, footerY);
 
@@ -291,9 +291,12 @@ public sealed class ChangeRequestDetailsDialog : Form
         }
     }
 
-    private void HandleDecision(ChangeRequestStatus decision)
+    private async void HandleDecision(ChangeRequestStatus decision)
     {
-        var (ok, message, _) = _store.ProcessChangeRequest(_request.Id, decision, _remarksBox.Text);
+        Enabled = false;
+        var (ok, message) = await _store.ProcessChangeRequestAsync(_request.Id, decision, _remarksBox.Text);
+        if (IsDisposed) return;
+        Enabled = true;
         if (!ok)
         {
             _validationLabel.Text = message;
