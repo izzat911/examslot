@@ -1,11 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import { gsap } from 'gsap';
 
 import './MaskedHeading.css';
 
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -15,7 +23,7 @@ const SPOT_MASK = `radial-gradient(circle var(--mh-spot-r, 160px) at var(--mh-sp
     const t = i / 8;
     const u = clamp((t - 0.1) / 0.9, 0, 1);
     return `rgba(0, 0, 0, ${(u * u * u * (u * (u * 6 - 15) + 10)).toFixed(3)}) ${(t * 100).toFixed(1)}%`;
-  }
+  },
 ).join(', ')})`;
 
 const MaskedHeading = ({
@@ -62,13 +70,31 @@ const MaskedHeading = ({
   const boxesRef = useRef([]);
   const statesRef = useRef([]);
   const tweenRef = useRef(null);
-  const offsetRef = useRef({ x: 0, y: 0, tx: 0, ty: 0, zoom: 0, px: 0, py: 0, sx: 0, sy: 0, lit: false });
+  const offsetRef = useRef({
+    x: 0,
+    y: 0,
+    tx: 0,
+    ty: 0,
+    zoom: 0,
+    px: 0,
+    py: 0,
+    sx: 0,
+    sy: 0,
+    lit: false,
+  });
   const paintRef = useRef({ transform: '', filter: '', spot: '' });
   const wakeRef = useRef(() => {});
 
   const clipId = `mh-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const words = useMemo(() => String(text).split(/\s+/).filter(Boolean), [text]);
-  const glyphs = useMemo(() => words.flatMap((word, w) => Array.from(word).map(char => ({ char, w }))), [words]);
+  const words = useMemo(
+    () => String(text).split(/\s+/).filter(Boolean),
+    [text],
+  );
+  const glyphs = useMemo(
+    () =>
+      words.flatMap((word, w) => Array.from(word).map((char) => ({ char, w }))),
+    [words],
+  );
 
   const settingsRef = useRef({});
   settingsRef.current = {
@@ -80,7 +106,7 @@ const MaskedHeading = ({
     saturation,
     grayscale,
     textScale,
-    spotlight
+    spotlight,
   };
 
   const place = useCallback(() => {
@@ -131,7 +157,10 @@ const MaskedHeading = ({
       const s = Math.max(st.s, 0.0001);
       const tx = box.cx * (1 - s) + st.x * (box.cx - box.lc);
       const ty = box.cy * (1 - s) + st.y;
-      glyph.setAttribute('transform', `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${s.toFixed(4)})`);
+      glyph.setAttribute(
+        'transform',
+        `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${s.toFixed(4)})`,
+      );
     }
   }, []);
 
@@ -169,7 +198,14 @@ const MaskedHeading = ({
         const r = range.getBoundingClientRect();
         const x = box.offsetLeft + (r.left - boxRect.left) / ratio;
         const width = r.width / ratio;
-        boxes[index] = { x, y: baseline, w: width, cx: x + width / 2, cy: baseline - fontPx * 0.36, lc: 0 };
+        boxes[index] = {
+          x,
+          y: baseline,
+          w: width,
+          cx: x + width / 2,
+          cy: baseline - fontPx * 0.36,
+          lc: 0,
+        };
         index += 1;
       }
     }
@@ -188,7 +224,7 @@ const MaskedHeading = ({
     }
     boxesRef.current = boxes;
 
-    const write = el => {
+    const write = (el) => {
       if (!el) return;
       el.style.fontFamily = cs.fontFamily;
       el.style.fontSize = cs.fontSize;
@@ -216,7 +252,8 @@ const MaskedHeading = ({
     let alive = true;
     const ro = new ResizeObserver(() => sync());
     ro.observe(root);
-    if (document.fonts?.ready) document.fonts.ready.then(() => alive && sync()).catch(() => {});
+    if (document.fonts?.ready)
+      document.fonts.ready.then(() => alive && sync()).catch(() => {});
 
     const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const off = offsetRef.current;
@@ -226,7 +263,7 @@ const MaskedHeading = ({
     let visible = true;
     let hovering = false;
 
-    const frame = now => {
+    const frame = (now) => {
       raf = 0;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       last = now;
@@ -244,7 +281,9 @@ const MaskedHeading = ({
         const ease = 1 - Math.exp(-dt / 0.18);
         off.x += (off.tx + dx - off.x) * ease;
         off.y += (off.ty + dy - off.y) * ease;
-        off.zoom += ((hovering ? s.hoverZoom : 0) - off.zoom) * (1 - Math.exp(-dt / 0.35));
+        off.zoom +=
+          ((hovering ? s.hoverZoom : 0) - off.zoom) *
+          (1 - Math.exp(-dt / 0.35));
       }
 
       if (s.spotlight) {
@@ -283,7 +322,7 @@ const MaskedHeading = ({
     };
     wakeRef.current = wake;
 
-    const onMove = e => {
+    const onMove = (e) => {
       const s = settingsRef.current;
       const r = root.getBoundingClientRect();
       const nx = ((e.clientX - r.left) / (r.width || 1)) * 2 - 1;
@@ -295,7 +334,7 @@ const MaskedHeading = ({
       if (s.spotlight) wake();
     };
 
-    const onEnter = e => {
+    const onEnter = (e) => {
       hovering = e.pointerType !== 'touch';
       onMove(e);
       wake();
@@ -338,12 +377,26 @@ const MaskedHeading = ({
 
   useEffect(() => {
     const video = mediaRef.current?.querySelector('video');
-    if (video && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) video.pause();
+    if (
+      video &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    )
+      video.pause();
   }, [mediaType, src]);
 
   useIsomorphicLayoutEffect(() => {
     sync();
-  }, [sync, words, tag, align, weight, tracking, lineHeight, textScale, outline]);
+  }, [
+    sync,
+    words,
+    tag,
+    align,
+    weight,
+    tracking,
+    lineHeight,
+    textScale,
+    outline,
+  ]);
 
   useIsomorphicLayoutEffect(() => {
     const root = rootRef.current;
@@ -354,8 +407,8 @@ const MaskedHeading = ({
     if (!states.length) return undefined;
 
     const em = () => parseFloat(window.getComputedStyle(root).fontSize) || 48;
-    const wordDelay = i => glyphs[i].w * stagger;
-    const letterDelay = i => i * stagger * 0.35;
+    const wordDelay = (i) => glyphs[i].w * stagger;
+    const letterDelay = (i) => i * stagger * 0.35;
 
     const clearLayer = () => {
       gsap.set(layer, { opacity: 1, scale: 1 });
@@ -364,7 +417,7 @@ const MaskedHeading = ({
     };
 
     const settle = () => {
-      states.forEach(st => {
+      states.forEach((st) => {
         st.x = 0;
         st.y = 0;
         st.s = 1;
@@ -376,16 +429,16 @@ const MaskedHeading = ({
     const rest = () => {
       const size = em();
       if (reveal === 'rise') {
-        states.forEach(st => {
+        states.forEach((st) => {
           st.y = size * 1.15;
         });
       } else if (reveal === 'scale') {
-        states.forEach(st => {
+        states.forEach((st) => {
           st.y = size * 0.1;
           st.s = 0;
         });
       } else if (reveal === 'blur') {
-        states.forEach(st => {
+        states.forEach((st) => {
           st.x = 0.22;
         });
         gsap.set(layer, { opacity: 0 });
@@ -398,7 +451,9 @@ const MaskedHeading = ({
       renderGlyphs();
     };
 
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const reduce = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    )?.matches;
     if (reveal === 'none' || reduce) {
       settle();
       return undefined;
@@ -412,7 +467,14 @@ const MaskedHeading = ({
         tweenRef.current = gsap.fromTo(
           states,
           { x: 0, y: size * 1.15, s: 1 },
-          { y: 0, duration, stagger: wordDelay, ease: 'power4.out', overwrite: 'auto', onUpdate: renderGlyphs }
+          {
+            y: 0,
+            duration,
+            stagger: wordDelay,
+            ease: 'power4.out',
+            overwrite: 'auto',
+            onUpdate: renderGlyphs,
+          },
         );
         renderGlyphs();
       } else if (reveal === 'scale') {
@@ -420,7 +482,15 @@ const MaskedHeading = ({
         tweenRef.current = gsap.fromTo(
           states,
           { x: 0, y: size * 0.1, s: 0 },
-          { y: 0, s: 1, duration, stagger: letterDelay, ease: 'expo.out', overwrite: 'auto', onUpdate: renderGlyphs }
+          {
+            y: 0,
+            s: 1,
+            duration,
+            stagger: letterDelay,
+            ease: 'expo.out',
+            overwrite: 'auto',
+            onUpdate: renderGlyphs,
+          },
         );
         renderGlyphs();
       } else if (reveal === 'blur') {
@@ -429,7 +499,12 @@ const MaskedHeading = ({
         layer.style.clipPath = '';
         layer.style.filter = `blur(${focus.blur.toFixed(2)}px)`;
         const timeline = gsap.timeline({ onUpdate: renderGlyphs });
-        timeline.fromTo(states, { x: 0.22, y: 0, s: 1 }, { x: 0, duration: duration * 1.2, ease: 'expo.out' }, 0);
+        timeline.fromTo(
+          states,
+          { x: 0.22, y: 0, s: 1 },
+          { x: 0, duration: duration * 1.2, ease: 'expo.out' },
+          0,
+        );
         timeline.to(
           focus,
           {
@@ -438,11 +513,12 @@ const MaskedHeading = ({
             duration: duration * 1.2,
             ease: 'power2.out',
             onUpdate: () => {
-              layer.style.filter = focus.blur > 0.05 ? `blur(${focus.blur.toFixed(2)}px)` : '';
+              layer.style.filter =
+                focus.blur > 0.05 ? `blur(${focus.blur.toFixed(2)}px)` : '';
               layer.style.opacity = focus.opacity.toFixed(3);
-            }
+            },
           },
-          0
+          0,
         );
         tweenRef.current = timeline;
         renderGlyphs();
@@ -457,14 +533,20 @@ const MaskedHeading = ({
           overwrite: 'auto',
           onUpdate: () => {
             layer.style.clipPath = `inset(0% ${state.p}% 0% 0%)`;
-          }
+          },
         });
       } else {
         settle();
         tweenRef.current = gsap.fromTo(
           layer,
           { opacity: 0, scale: 1.08 },
-          { opacity: 1, scale: 1, duration, ease: 'power3.out', overwrite: 'auto' }
+          {
+            opacity: 1,
+            scale: 1,
+            duration,
+            ease: 'power3.out',
+            overwrite: 'auto',
+          },
         );
       }
     };
@@ -482,13 +564,13 @@ const MaskedHeading = ({
       settle();
       rest();
       const io = new IntersectionObserver(
-        entries => {
-          if (entries.some(e => e.isIntersecting)) {
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
             play();
             io.disconnect();
           }
         },
-        { threshold: 0.25 }
+        { threshold: 0.25 },
       );
       io.observe(root);
       return () => {
@@ -512,7 +594,7 @@ const MaskedHeading = ({
         fontWeight: weight,
         letterSpacing: `${tracking}em`,
         lineHeight,
-        ...style
+        ...style,
       }}
       {...rest}
     >
@@ -520,14 +602,14 @@ const MaskedHeading = ({
         {words.map((word, i) => (
           <span
             key={`${word}-${i}`}
-            ref={el => {
+            ref={(el) => {
               wordRefs.current[i] = el;
             }}
             className="masked-heading__word"
           >
             {word}
             <i
-              ref={el => {
+              ref={(el) => {
                 baseRefs.current[i] = el;
               }}
               className="masked-heading__baseline"
@@ -536,13 +618,17 @@ const MaskedHeading = ({
         ))}
       </span>
 
-      <svg className="masked-heading__defs" aria-hidden="true" focusable="false">
+      <svg
+        className="masked-heading__defs"
+        aria-hidden="true"
+        focusable="false"
+      >
         <defs>
           <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
             {glyphs.map((glyph, i) => (
               <text
                 key={i}
-                ref={el => {
+                ref={(el) => {
                   glyphRefs.current[i] = el;
                 }}
               >
@@ -557,7 +643,10 @@ const MaskedHeading = ({
         <span
           ref={clipRef}
           className="masked-heading__clip"
-          style={{ clipPath: `url(#${clipId})`, '--mh-spot-r': `${Math.max(1, spotlightRadius)}px` }}
+          style={{
+            clipPath: `url(#${clipId})`,
+            '--mh-spot-r': `${Math.max(1, spotlightRadius)}px`,
+          }}
         >
           <span ref={mediaRef} className="masked-heading__media">
             {mediaType === 'video' ? (
@@ -571,10 +660,20 @@ const MaskedHeading = ({
                 playsInline
               />
             ) : (
-              <img className="masked-heading__source" src={src || undefined} alt="" draggable={false} />
+              <img
+                className="masked-heading__source"
+                src={src || undefined}
+                alt=""
+                draggable={false}
+              />
             )}
           </span>
-          {tint ? <span className="masked-heading__tint" style={{ background: tint }} /> : null}
+          {tint ? (
+            <span
+              className="masked-heading__tint"
+              style={{ background: tint }}
+            />
+          ) : null}
           {spotlight ? (
             <>
               <span
@@ -595,12 +694,15 @@ const MaskedHeading = ({
           className="masked-heading__outline"
           aria-hidden="true"
           focusable="false"
-          style={{ stroke: outlineColor || 'currentColor', strokeWidth: Math.max(0, outlineWidth) }}
+          style={{
+            stroke: outlineColor || 'currentColor',
+            strokeWidth: Math.max(0, outlineWidth),
+          }}
         >
           {glyphs.map((glyph, i) => (
             <text
               key={i}
-              ref={el => {
+              ref={(el) => {
                 lineRefs.current[i] = el;
               }}
             >

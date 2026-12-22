@@ -130,7 +130,10 @@
   background: transparent;
   color: #c5a6ac;
   font-size: 13px;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .inspo-nav-btn.is-active {
@@ -179,7 +182,13 @@
 
 /* Split Topbar on Change Requests Page (60% Burgundy / 40% Cream) */
 .inspo-topbar.is-split-requests {
-  background: linear-gradient(90deg, #420c16 0%, #420c16 60%, #faf6ef 60%, #faf6ef 100%);
+  background: linear-gradient(
+    90deg,
+    #420c16 0%,
+    #420c16 60%,
+    #faf6ef 60%,
+    #faf6ef 100%
+  );
   border-bottom: 1px solid transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -301,7 +310,9 @@
   font-weight: 400;
   line-height: 1.6;
   color: #ffffff;
-  text-shadow: 0 2px 16px rgba(12, 6, 8, 0.8), 0 1px 4px rgba(12, 6, 8, 0.9);
+  text-shadow:
+    0 2px 16px rgba(12, 6, 8, 0.8),
+    0 1px 4px rgba(12, 6, 8, 0.9);
 }
 
 .hero-title-wrap {
@@ -314,13 +325,16 @@
 
 .hero-title-wrap h1 {
   margin: 0;
-  font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-family:
+    'Cormorant Garamond', 'Playfair Display', Georgia, 'Times New Roman', serif;
   font-size: clamp(2.8rem, 5.8vw, 4.8rem);
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1.02;
   color: #ffffff;
-  text-shadow: 0 3px 22px rgba(12, 6, 8, 0.78), 0 1px 5px rgba(12, 6, 8, 0.9);
+  text-shadow:
+    0 3px 22px rgba(12, 6, 8, 0.78),
+    0 1px 5px rgba(12, 6, 8, 0.9);
 }
 
 .hero-meta-wrap {
@@ -509,7 +523,9 @@
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .course-row.is-clash {
@@ -561,7 +577,9 @@
 
 .course-row-caret {
   color: #b78a94;
-  transition: transform 0.2s ease, color 0.15s ease;
+  transition:
+    transform 0.2s ease,
+    color 0.15s ease;
 }
 
 .course-row-caret.is-expanded {
@@ -603,7 +621,9 @@
   color: #e6d4d7;
   font-size: 13px;
   font-weight: 400;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .select-wrap--slot select:hover {
@@ -661,7 +681,9 @@
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .btn-row-action.is-active {
@@ -783,7 +805,8 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: clamp(36px, 6.5vh, 64px) clamp(28px, 4.5vw, 56px) clamp(20px, 3vh, 30px) clamp(32px, 6.5vw, 96px);
+  padding: clamp(36px, 6.5vh, 64px) clamp(28px, 4.5vw, 56px)
+    clamp(20px, 3vh, 30px) clamp(32px, 6.5vw, 96px);
   box-sizing: border-box;
 }
 
@@ -1131,7 +1154,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(52px, 9vh, 96px) clamp(32px, 5vw, 72px) clamp(28px, 4.5vh, 48px);
+  padding: clamp(52px, 9vh, 96px) clamp(32px, 5vw, 72px)
+    clamp(28px, 4.5vh, 48px);
   box-sizing: border-box;
 }
 

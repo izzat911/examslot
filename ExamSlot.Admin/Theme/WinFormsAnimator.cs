@@ -327,6 +327,7 @@ public static class WinFormsAnimator
         private readonly Bitmap? _outgoing;
         private readonly Bitmap _incoming;
 
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public double Progress { get; set; }
 
         public SlideTransitionCanvas(Color backdrop, Bitmap? outgoing, Bitmap incoming)

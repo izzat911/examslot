@@ -18,7 +18,7 @@ public sealed class CourseManagementControl : UserControl, IAnimatedAdminPage
         Inactive
     }
 
-    private readonly SampleAdminStore _store;
+    private readonly AdminStore _store;
     private readonly Action<string, ToastKind> _notify;
     private readonly List<RoundedPanel> _rowCards = new();
 
@@ -34,7 +34,7 @@ public sealed class CourseManagementControl : UserControl, IAnimatedAdminPage
     private CourseFilter _activeFilter = CourseFilter.All;
     private string _searchQuery = string.Empty;
 
-    public CourseManagementControl(SampleAdminStore store, Action<string, ToastKind> notify)
+    public CourseManagementControl(AdminStore store, Action<string, ToastKind> notify)
     {
         _store = store;
         _notify = notify;
@@ -622,7 +622,7 @@ public sealed class CourseManagementControl : UserControl, IAnimatedAdminPage
         WinFormsAnimator.ShowDialogSmooth(dialog, FindForm());
     }
 
-    private void ConfirmAndDeactivateCourse(CourseItem course)
+    private async void ConfirmAndDeactivateCourse(CourseItem course)
     {
         int linkedSlots = _store.ExamSlots.Count(s =>
             string.Equals(s.CourseCode, course.Code, StringComparison.OrdinalIgnoreCase));
@@ -641,7 +641,10 @@ public sealed class CourseManagementControl : UserControl, IAnimatedAdminPage
             return;
         }
 
-        var (ok, message) = _store.DeactivateCourse(course.Id);
+        Enabled = false;
+        var (ok, message) = await _store.DeactivateCourseAsync(course.Id);
+        if (IsDisposed) return;
+        Enabled = true;
         if (ok)
         {
             RenderRows(animateRows: true);

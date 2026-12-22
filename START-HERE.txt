@@ -1,0 +1,20 @@
+ExamSlot for Windows x64
+
+Open this whole folder in VS Code. Choose Terminal > New Terminal and run
+
+dotnet run --project EXAMSLOT1.0.csproj
+
+Keep the terminal open. The first run needs internet access and a .NET 10 or 11 SDK.
+The local profile starts PostgreSQL, the website and the Windows Forms administrator.
+If needed, open http://127.0.0.1:5088/login and choose Administrator.
+Use the email and generated password in the terminal for both admin screens.
+To create your own admin account, choose Administrator > Sign Up in the browser.
+Paste the terminal's Admin signup code into Access code. Choose your own password.
+After signup, use that email and password on both screens. Keep the code private.
+Open a private browser window at http://127.0.0.1:5088/signup to register a fictional student.
+Submit a request there. Press F5 in the desktop dashboard to reload data.
+Close the Windows app, then use Ctrl+C in the terminal to stop the server.
+
+To publish a new copy, open VS Code Source Control and select Publish to GitHub.
+Sign in, choose a new private repository and include all project files.
+See README.md for troubleshooting and a guide to the code.

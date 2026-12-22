@@ -20,7 +20,7 @@ public sealed class ChangeRequestsControl : UserControl, IAnimatedAdminPage
         Rejected
     }
 
-    private readonly SampleAdminStore _store;
+    private readonly AdminStore _store;
     private readonly Action<string, ToastKind> _notify;
     private readonly List<RoundedPanel> _rowCards = new();
 
@@ -39,7 +39,7 @@ public sealed class ChangeRequestsControl : UserControl, IAnimatedAdminPage
     private RequestFilter _activeFilter = RequestFilter.All;
     private string _searchQuery = string.Empty;
 
-    public ChangeRequestsControl(SampleAdminStore store, Action<string, ToastKind> notify)
+    public ChangeRequestsControl(AdminStore store, Action<string, ToastKind> notify)
     {
         _store = store;
         _notify = notify;

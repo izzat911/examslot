@@ -10,7 +10,7 @@ namespace ExamSlot.Admin.Dialogs;
 /// </summary>
 public sealed class CourseDetailsDialog : Form
 {
-    public CourseDetailsDialog(CourseItem course, SampleAdminStore store)
+    public CourseDetailsDialog(CourseItem course, AdminStore store)
     {
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterParent;
@@ -30,7 +30,7 @@ public sealed class CourseDetailsDialog : Form
         BuildUi(course, store);
     }
 
-    private void BuildUi(CourseItem course, SampleAdminStore store)
+    private void BuildUi(CourseItem course, AdminStore store)
     {
         int scheduledSlots = store.ExamSlots.Count(s =>
             string.Equals(s.CourseCode, course.Code, StringComparison.OrdinalIgnoreCase));

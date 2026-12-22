@@ -16,12 +16,19 @@ public class RoundedPanel : Panel
     private CancellationTokenSource? _revealAnim;
     private System.Windows.Forms.Timer? _delayTimer;
 
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public int CornerRadius { get; set; } = 10;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Color FillColor { get; set; } = ExamSlotTheme.CardSurface;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Color? HoverFillColor { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Color? BorderColor { get; set; } = ExamSlotTheme.SubtleBorder;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Color? HoverBorderColor { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public float BorderThickness { get; set; } = 1f;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool EnableHover { get; set; }
 
     public RoundedPanel()

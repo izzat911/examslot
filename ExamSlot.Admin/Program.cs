@@ -13,22 +13,14 @@ static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        // Shared offline demo store across login sessions while running locally without DB
-        var demoStore = new SampleAdminStore();
         while (true)
         {
-            using var loginForm = new AdminLoginForm(demoStore);
-            if (loginForm.ShowDialog() != DialogResult.OK)
-            {
-                break;
-            }
-
-            using var dashboard = new Form1(demoStore);
+            using var store = new AdminStore();
+            using var loginForm = new AdminLoginForm(store);
+            if (loginForm.ShowDialog() != DialogResult.OK) break;
+            using var dashboard = new Form1(store);
             Application.Run(dashboard);
-            if (!dashboard.SignedOutRequested)
-            {
-                break;
-            }
+            if (!dashboard.SignedOutRequested) break;
         }
     }
 }

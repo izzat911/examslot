@@ -1,6 +1,2 @@
-@EXAMSLOT1._0_HostAddress = http://localhost:5097
-
-GET {{EXAMSLOT1._0_HostAddress}}/weatherforecast/
+GET http://127.0.0.1:5088/api/auth/options
 Accept: application/json
-
-###

@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: examslot
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d examslot"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      Db__ConnectionString: Host=db;Database=examslot;Username=postgres;Password=${DB_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY}
+      Admin__Email: ${ADMIN_EMAIL:?Set ADMIN_EMAIL}
+      Admin__Password: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      Admin__SignupCode: ${ADMIN_SIGNUP_CODE:-}
+      Mail__Host: ${MAIL_HOST:-}
+      Mail__Port: ${MAIL_PORT:-587}
+      Mail__From: ${MAIL_FROM:-}
+      Mail__User: ${MAIL_USER:-}
+      Mail__Password: ${MAIL_PASSWORD:-}
+volumes:
+  data:

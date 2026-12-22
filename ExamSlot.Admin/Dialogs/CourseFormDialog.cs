@@ -12,7 +12,7 @@ namespace ExamSlot.Admin.Dialogs;
 /// </summary>
 public sealed class CourseFormDialog : Form
 {
-    private readonly SampleAdminStore _store;
+    private readonly AdminStore _store;
     private readonly CourseItem? _editingCourse;
 
     private TextBox _codeBox = null!;
@@ -25,7 +25,7 @@ public sealed class CourseFormDialog : Form
 
     public CourseItem? SavedCourse { get; private set; }
 
-    public CourseFormDialog(SampleAdminStore store, CourseItem? editingCourse = null)
+    public CourseFormDialog(AdminStore store, CourseItem? editingCourse = null)
     {
         _store = store;
         _editingCourse = editingCourse;
@@ -297,6 +297,7 @@ public sealed class CourseFormDialog : Form
             deptNames.Add(_editingCourse.BranchName);
         }
 
+        if (!deptNames.Contains("All branches")) deptNames.Add("All branches");
         foreach (var name in deptNames)
         {
             _departmentCombo.Items.Add(name);
@@ -335,19 +336,16 @@ public sealed class CourseFormDialog : Form
         }
     }
 
-    private void SubmitCourse()
+    private async void SubmitCourse()
     {
         string selectedDept = _departmentCombo.SelectedItem?.ToString() ?? string.Empty;
 
-        (bool ok, string message, CourseItem? saved) = _editingCourse == null
-            ? _store.AddCourse(_codeBox.Text, _titleBox.Text, selectedDept, _creditsBox.Text)
-            : _store.UpdateCourse(
-                _editingCourse.Id,
-                _codeBox.Text,
-                _titleBox.Text,
-                selectedDept,
-                _creditsBox.Text,
-                _activeCheckBox?.Checked ?? _editingCourse.IsActive);
+        Enabled = false;
+        var (ok, message, saved) = await _store.SaveCourseAsync(
+            _editingCourse?.Id, _codeBox.Text, _titleBox.Text, selectedDept,
+            _creditsBox.Text, _activeCheckBox?.Checked ?? _editingCourse?.IsActive ?? true);
+        if (IsDisposed) return;
+        Enabled = true;
 
         if (!ok)
         {

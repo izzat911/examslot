@@ -7,7 +7,7 @@ namespace ExamSlot.Admin;
 
 public partial class Form1 : Form
 {
-    private readonly SampleAdminStore _store;
+    private readonly AdminStore _store;
     private readonly Dictionary<AdminSection, AnimatedButton> _navButtons = new();
 
     private AdminSection _activeSection = AdminSection.Overview;
@@ -29,11 +29,11 @@ public partial class Form1 : Form
 
     public bool SignedOutRequested { get; private set; }
 
-    public Form1() : this(new SampleAdminStore())
+    public Form1() : this(new AdminStore())
     {
     }
 
-    public Form1(SampleAdminStore store)
+    public Form1(AdminStore store)
     {
         _store = store;
         InitializeComponent();
@@ -54,6 +54,23 @@ public partial class Form1 : Form
             HideToastSmooth();
         };
 
+        KeyPreview = true;
+        KeyDown += async (_, e) =>
+        {
+            if (e.KeyCode != Keys.F5) return;
+            e.Handled = true;
+            var result = await _store.RefreshAsync();
+            if (IsDisposed) return;
+            if (result.Ok)
+            {
+                _overviewControl?.RefreshData(animateCounters: false);
+                _branchesControl?.RefreshData();
+                _coursesControl?.RefreshData();
+                _requestsControl?.RefreshData();
+            }
+            ShowToast(result.Message, result.Ok ? ToastKind.Success : ToastKind.Error);
+        };
+
         BuildTopbar();
         BuildFooter();
         LoadInitialOverview();
@@ -64,7 +81,7 @@ public partial class Form1 : Form
             {
                 animated.PlayEntranceAnimations();
             }
-            ShowToast("Dashboard ready · Sample data loaded", ToastKind.Info);
+            ShowToast("Connected · F5 refreshes data", ToastKind.Info);
 
             // Pre-initialize remaining section views after initial render so first-time
             // tab navigation slides in immediately without construction lag.
@@ -242,7 +259,7 @@ public partial class Form1 : Form
 
         _footerRightInfoLabel = new Label
         {
-            Text = $"Signed in as {_store.CurrentAdmin.Email}  ·  {_store.CurrentAdmin.Department}",
+            Text = $"Signed in as {_store.CurrentAdmin.Email}  ·  F5 to refresh",
             Font = ExamSlotTheme.CreateUiFont(8.5f, FontStyle.Regular),
             ForeColor = ExamSlotTheme.MutedMeta,
             Dock = DockStyle.Right,

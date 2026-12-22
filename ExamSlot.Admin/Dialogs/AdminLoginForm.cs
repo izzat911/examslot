@@ -5,14 +5,9 @@ using ExamSlot.Admin.Theme;
 
 namespace ExamSlot.Admin.Dialogs;
 
-/// <summary>
-/// Standalone Administrator Sign-In screen matching the ExamSlot burgundy, champagne,
-/// and cream aesthetic. Clearly labeled as Offline Demo Mode using SampleAdminStore
-/// until backend authentication is connected.
-/// </summary>
 public sealed class AdminLoginForm : Form
 {
-    private readonly SampleAdminStore _store;
+    private readonly AdminStore _store;
 
     private TextBox _emailBox = null!;
     private TextBox _passwordBox = null!;
@@ -21,7 +16,7 @@ public sealed class AdminLoginForm : Form
     private AnimatedButton _togglePwdBtn = null!;
     private bool _passwordVisible;
 
-    public AdminLoginForm(SampleAdminStore store)
+    public AdminLoginForm(AdminStore store)
     {
         _store = store;
 
@@ -95,9 +90,9 @@ public sealed class AdminLoginForm : Form
             Padding = new Padding(28, 24, 28, 24)
         };
 
-        var demoBadge = new Label
+        var roleBadge = new Label
         {
-            Text = "OFFLINE DEMO MODE · SAMPLE DATA ONLY",
+            Text = "EXAM OFFICE  ·  ADMINISTRATORS",
             Font = ExamSlotTheme.CreateUiFont(7.8f, FontStyle.Bold),
             BackColor = ExamSlotTheme.PendingBg,
             ForeColor = ExamSlotTheme.PendingText,
@@ -119,7 +114,7 @@ public sealed class AdminLoginForm : Form
 
         var subtitle = new Label
         {
-            Text = "Temporary offline demo login for UI preview. Backend authentication will replace this before production.",
+            Text = "Use the same account as the web administrator. Both screens use the same student records.",
             Font = ExamSlotTheme.CreateUiFont(8.8f, FontStyle.Regular),
             ForeColor = ExamSlotTheme.MutedNavText,
             MaximumSize = new Size(card.Width - 56, 0),
@@ -128,7 +123,7 @@ public sealed class AdminLoginForm : Form
             Location = new Point(28, 100)
         };
 
-        var demoNoticeBox = new RoundedPanel
+        var loginNoticeBox = new RoundedPanel
         {
             Location = new Point(28, 146),
             Size = new Size(card.Width - 56, 68),
@@ -139,9 +134,9 @@ public sealed class AdminLoginForm : Form
             HoverBorderColor = ExamSlotTheme.DrawerAccentBorder
         };
 
-        var demoNoticeTitle = new Label
+        var loginNoticeTitle = new Label
         {
-            Text = "DEMO ADMIN ACCOUNT (STUDENT ACCOUNTS REJECTED)",
+            Text = "LOCAL SIGN-IN",
             Font = ExamSlotTheme.CreateUiFont(7.6f, FontStyle.Bold),
             ForeColor = ExamSlotTheme.RoseAccent,
             AutoSize = true,
@@ -149,9 +144,9 @@ public sealed class AdminLoginForm : Form
             Location = new Point(14, 10)
         };
 
-        var demoCredLabel = new Label
+        var hintLabel = new Label
         {
-            Text = $"{SampleAdminStore.DemoAdminEmail}  /  {SampleAdminStore.DemoAdminPassword}",
+            Text = "Find your local password in the running terminal.",
             Font = ExamSlotTheme.CreateUiFont(8.7f, FontStyle.Bold),
             ForeColor = ExamSlotTheme.ChampagnePrimary,
             AutoSize = true,
@@ -159,22 +154,13 @@ public sealed class AdminLoginForm : Form
             Location = new Point(14, 34)
         };
 
-        var fillDemoBtn = ExamSlotTheme.CreateSecondaryButton("Use Demo", 8.2f);
-        fillDemoBtn.Size = new Size(92, 28);
-        fillDemoBtn.Location = new Point(demoNoticeBox.Width - 104, 22);
-        fillDemoBtn.Click += (_, _) =>
-        {
-            _emailBox.Text = SampleAdminStore.DemoAdminEmail;
-            _passwordBox.Text = SampleAdminStore.DemoAdminPassword;
-            _errorLabel.Text = string.Empty;
-            _passwordBox.Focus();
-        };
-
-        demoNoticeBox.Controls.AddRange(new Control[] { demoNoticeTitle, demoCredLabel, fillDemoBtn });
+        loginNoticeBox.Controls.AddRange(new Control[] { loginNoticeTitle, hintLabel });
 
         var emailLbl = CreateFieldLabel("ADMINISTRATOR EMAIL", 28, 232);
         var emailShell = CreateInputShell(28, 252, card.Width - 56, out _emailBox);
-        _emailBox.PlaceholderText = "admin.test@gmail.com";
+        _emailBox.PlaceholderText = "Administrator email";
+        if (AdminStore.Endpoint == "http://127.0.0.1:5088")
+            _emailBox.Text = "examoffice.demo@gmail.com";
 
         var pwdLbl = CreateFieldLabel("PASSWORD", 28, 306);
         var pwdShell = CreateInputShell(28, 326, card.Width - 56, out _passwordBox, rightInset: 68);
@@ -213,10 +199,10 @@ public sealed class AdminLoginForm : Form
 
         card.Controls.AddRange(new Control[]
         {
-            demoBadge,
+            roleBadge,
             heading,
             subtitle,
-            demoNoticeBox,
+            loginNoticeBox,
             emailLbl,
             emailShell,
             pwdLbl,
@@ -229,9 +215,12 @@ public sealed class AdminLoginForm : Form
         Controls.Add(card);
     }
 
-    private void AttemptSignIn()
+    private async void AttemptSignIn()
     {
-        var (ok, message, _) = _store.AuthenticateDemoAdmin(_emailBox.Text, _passwordBox.Text);
+        Enabled=false;
+        var (ok, message) = await _store.LoginAsync(_emailBox.Text, _passwordBox.Text);
+        if(IsDisposed) return;
+        Enabled=true;
         if (!ok)
         {
             _errorLabel.Text = message;

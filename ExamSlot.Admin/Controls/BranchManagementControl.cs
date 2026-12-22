@@ -26,7 +26,7 @@ public sealed class BranchManagementControl : UserControl, IAnimatedAdminPage
         Archived
     }
 
-    private readonly SampleAdminStore _store;
+    private readonly AdminStore _store;
     private readonly Action<string, ToastKind> _notify;
     private readonly List<RoundedPanel> _rowCards = new();
 
@@ -42,7 +42,7 @@ public sealed class BranchManagementControl : UserControl, IAnimatedAdminPage
     private BranchFilter _activeFilter = BranchFilter.All;
     private string _searchQuery = string.Empty;
 
-    public BranchManagementControl(SampleAdminStore store, Action<string, ToastKind> notify)
+    public BranchManagementControl(AdminStore store, Action<string, ToastKind> notify)
     {
         _store = store;
         _notify = notify;
@@ -607,7 +607,7 @@ public sealed class BranchManagementControl : UserControl, IAnimatedAdminPage
         WinFormsAnimator.ShowDialogSmooth(dialog, FindForm());
     }
 
-    private void ConfirmAndSoftDeleteBranch(BranchItem branch)
+    private async void ConfirmAndSoftDeleteBranch(BranchItem branch)
     {
         using var confirm = new ConfirmActionDialog(
             $"Archive {branch.Id}?",
@@ -619,7 +619,10 @@ public sealed class BranchManagementControl : UserControl, IAnimatedAdminPage
             return;
         }
 
-        var (ok, message) = _store.SoftDeleteBranch(branch.Id);
+        Enabled = false;
+        var (ok, message) = await _store.SoftDeleteBranchAsync(branch.Id);
+        if (IsDisposed) return;
+        Enabled = true;
         if (ok)
         {
             RenderRows(animateRows: true);

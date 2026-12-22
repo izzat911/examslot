@@ -18,7 +18,7 @@ public enum AdminSection
 /// </summary>
 public sealed class DashboardOverviewControl : UserControl, IAnimatedAdminPage
 {
-    private readonly SampleAdminStore _store;
+    private readonly AdminStore _store;
     private readonly Action<AdminSection> _navigate;
     private readonly Action<string> _notify;
 
@@ -40,7 +40,7 @@ public sealed class DashboardOverviewControl : UserControl, IAnimatedAdminPage
     private Label _slotsSubLabel = null!;
 
     public DashboardOverviewControl(
-        SampleAdminStore store,
+        AdminStore store,
         Action<AdminSection> navigate,
         Action<string> notify)
     {
@@ -105,15 +105,17 @@ public sealed class DashboardOverviewControl : UserControl, IAnimatedAdminPage
             Padding = Padding.Empty
         };
 
-        var btnReset = ExamSlotTheme.CreateSecondaryButton("Reset Sample Data", 9f);
-        btnReset.Size = new Size(144, 38);
-        btnReset.Margin = new Padding(0, 0, 10, 0);
-        btnReset.Click += (_, _) =>
+        var btnRefresh = ExamSlotTheme.CreateSecondaryButton("Refresh data", 9f);
+        btnRefresh.Size = new Size(144, 38);
+        btnRefresh.Margin = new Padding(0, 0, 10, 0);
+        btnRefresh.Click += async (_, _) =>
         {
-            _store.ResetSampleData();
+            var result = await _store.RefreshAsync();
+            if (IsDisposed) return;
+            if (!result.Ok) { _notify(result.Message); return; }
             RefreshData(animateCounters: true);
             PlayEntranceAnimations();
-            _notify("Sample dataset restored.");
+            _notify("Updated from database.");
         };
 
         var btnCourses = ExamSlotTheme.CreatePrimaryButton("Manage Courses", 9.2f);
@@ -121,7 +123,7 @@ public sealed class DashboardOverviewControl : UserControl, IAnimatedAdminPage
         btnCourses.Margin = Padding.Empty;
         btnCourses.Click += (_, _) => _navigate(AdminSection.Courses);
 
-        actionsFlow.Controls.Add(btnReset);
+        actionsFlow.Controls.Add(btnRefresh);
         actionsFlow.Controls.Add(btnCourses);
 
         header.Resize += (_, _) =>
